@@ -307,6 +307,8 @@
   .rwd-u { font-size: 12px; color: var(--muted); }
   .rwd-sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 13px; color: var(--muted); }
   .rwd-sum b { color: var(--text); font-weight: 700; }
+  .rwd-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .rw-goal-fixed { width: 72px; text-align: center; font-size: 14px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; flex-shrink: 0; }
   .pd-caret { transition: transform 0.15s ease; }
   .pd-caret.open { transform: rotate(180deg); }
   .plan-collapsed-sum { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -457,7 +459,7 @@
   <div id="logflow"></div>
   <div id="foodsheet"></div>
   <div id="authsheet"></div>
-  <div id="version">v3.4</div>
+  <div id="version">v3.6</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1776,7 +1778,11 @@ function autoTargets() {
   }
   return out;
 }
+function dayPlanSum(mon) { const dp = run.dayPlan[mon]; if (!Array.isArray(dp)) return null; let s = 0, any = false; dp.forEach(x => { if (x != null && x !== "") { s += Number(x) || 0; any = true; } }); return any ? s : null; }
+function hasDayPlan(mon) { return dayPlanSum(mon) != null; }
 function effectiveGoal(mon) {
+  const ds = dayPlanSum(mon);
+  if (ds != null) return Math.round(ds * 10) / 10;
   if (run.goals[mon] != null) return run.goals[mon];
   const auto = autoTargets();
   if (auto && auto[mon]) return auto[mon].miles;
@@ -1785,6 +1791,9 @@ function effectiveGoal(mon) {
 }
 function fmtRace(iso) { const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; const d = new Date(iso + "T00:00:00"); return MO[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
 function paceStr(min, miles) { if (!min || !miles) return ""; const p = min / miles; const m = Math.floor(p); const s = Math.round((p - m) * 60); return m + ":" + (s < 10 ? "0" + s : s) + " /mi"; }
+function parsePace(str) { if (!str) return null; const s = String(str).trim(); if (s === "") return null; if (s.indexOf(":") >= 0) { const parts = s.split(":"); const m = parseInt(parts[0], 10); const sec = parseInt(parts[1], 10); if (!Number.isFinite(m) || !Number.isFinite(sec) || sec < 0) return null; const total = m * 60 + sec; return total > 0 ? total : null; } const f = parseFloat(s); if (!Number.isFinite(f) || f <= 0) return null; return Math.round(f * 60); }
+function fmtPace(sec) { if (!sec || sec <= 0) return ""; const m = Math.floor(sec / 60); const s = Math.round(sec % 60); return m + ":" + (s < 10 ? "0" + s : s) + " /mi"; }
+function paceDisplay(r) { if (r.paceSec) return fmtPace(r.paceSec); if (r.minutes && r.miles) return paceStr(r.minutes, r.miles); return ""; }
 function renderRun() {
   const thisMon = mondayISO(todayISO());
   const done = runMilesInWeek(thisMon);
@@ -1816,13 +1825,14 @@ function renderRun() {
   const card = '<div class="card pad food-totals" style="margin-top:10px;"><div class="food-cal-big">' + round1(done) + '</div><div class="food-cal-sub">of ' + goal + ' mi this week</div>' +
     '<div class="fbar"><div class="fbar-fill' + (done >= goal ? " good" : "") + '" style="width:' + pct + '%"></div></div>' +
     '<div class="run-sub">' + metMsg + '</div>' + todayLine + goalRow + '</div>';
-  const form = '<div class="card" style="padding:16px; margin-top:10px;"><div class="run-form-grid"><div><div class="pick-lbl">Distance (mi)</div><input type="text" class="num" id="run-dist" inputmode="decimal" placeholder="4"></div><div><div class="pick-lbl">Time (min) <span class="opt">(opt)</span></div><input type="text" class="num" id="run-min" inputmode="numeric" placeholder="\u2014"></div></div>' +
+  const form = '<div class="card" style="padding:16px; margin-top:10px;"><div class="pick-lbl">Date</div><input type="date" class="date-in" id="run-date" value="' + todayISO() + '" max="' + todayISO() + '">' +
+    '<div class="run-form-grid" style="margin-top:10px;"><div><div class="pick-lbl">Distance (mi)</div><input type="text" class="num" id="run-dist" inputmode="decimal" placeholder="4"></div><div><div class="pick-lbl">Avg pace (/mi) <span class="opt">(opt)</span></div><input type="text" id="run-pace" placeholder="8:30"></div></div>' +
     '<input type="text" id="run-note" placeholder="Note (optional, e.g. easy run)" style="margin-top:10px;">' +
     '<button class="btn-primary" data-action="run-add" style="margin-top:10px;">Add run</button></div>';
   const weekRuns = run.runs.filter(r => mondayISO(r.date) === thisMon).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts || 0) - (a.ts || 0)));
   const runList = weekRuns.length ? weekRuns.map(r => {
-    const pc = paceStr(r.minutes, r.miles);
-    const meta = [fmtShort(r.date)]; if (r.minutes) meta.push(r.minutes + " min"); if (pc) meta.push(pc);
+    const pc = paceDisplay(r);
+    const meta = [fmtShort(r.date)]; if (pc) meta.push(pc);
     return '<div class="entry"><div class="entry-top"><div class="ex-title"><span class="entry-name">' + round1(r.miles) + ' mi' + (r.note ? ' \u00b7 ' + esc(r.note) : '') + '</span></div><div class="entry-right"><button class="icon-btn danger" data-action="run-del" data-id="' + r.id + '" aria-label="Delete">' + SVG.trash + '</button></div></div><div class="cardio-stats">' + SVG.pulse + ' ' + meta.join(" \u00b7 ") + '</div></div>';
   }).join("") : '<div class="empty">No runs logged this week yet.</div>';
   let planSection;
@@ -1837,13 +1847,14 @@ function renderRun() {
       if (isRace) return '<div class="rw-row plan"><span style="width:30px;flex-shrink:0"></span><span class="rw-label">' + weekLabel(w) + '</span><span class="rw-race">Race \uD83C\uDFC1</span></div>';
       const open = runPlanOpen.has(w);
       const caret = '<button class="icon-btn pd-caret' + (open ? " open" : "") + '" data-action="rw-toggle" data-week="' + w + '" aria-label="Days">' + SVG.caret + '</button>';
-      const head = '<div class="rw-row plan">' + caret + '<span class="rw-label">' + weekLabel(w) + (now ? ' \u00b7 now' : '') + '</span><input type="text" class="num rw-goal" data-week="' + w + '" inputmode="decimal" value="' + effectiveGoal(w) + '"><span class="rw-mi">mi</span></div>';
+      const gHead = effectiveGoal(w);
+      const goalCell = hasDayPlan(w) ? '<span class="rw-goal-fixed">' + round1(gHead) + '</span>' : '<input type="text" class="num rw-goal" data-week="' + w + '" inputmode="decimal" value="' + gHead + '">';
+      const head = '<div class="rw-row plan">' + caret + '<span class="rw-label">' + weekLabel(w) + (now ? ' \u00b7 now' : '') + '</span>' + goalCell + '<span class="rw-mi">mi</span></div>';
       if (!open) return head;
       const dp = run.dayPlan[w] || [];
       const dayRows = DOW.map((dn, i) => { const v = (dp[i] != null) ? dp[i] : ""; return '<div class="rwd"><span class="rwd-dow">' + dn + '</span><input type="text" class="num rwd-mi" data-week="' + w + '" data-day="' + i + '" inputmode="decimal" value="' + v + '" placeholder="rest"><span class="rwd-u">mi</span></div>'; }).join("");
       let sum = 0; dp.forEach(x => { if (x) sum += x; });
-      const g = effectiveGoal(w);
-      const sumline = '<div class="rwd-sum"><span>Days total: <b>' + round1(sum) + '</b> / ' + g + ' mi' + (Math.abs(sum - g) < 0.5 && sum > 0 ? ' \u2713' : '') + '</span><button class="btn-mini gray" data-action="rw-autosplit" data-week="' + w + '">Auto-split</button></div>';
+      const sumline = '<div class="rwd-sum"><span>Week total: <b>' + round1(sum) + '</b> mi</span><span class="rwd-btns"><button class="btn-mini gray" data-action="rw-autosplit" data-week="' + w + '">Auto-split</button><button class="btn-mini gray" data-action="rw-cleardays" data-week="' + w + '">Clear</button></span></div>';
       return '<div class="rw-plan-wrap">' + head + '<div class="rw-days">' + dayRows + sumline + '</div></div>';
     }).join("");
     planSection = '<p class="eyebrow" style="margin-top:24px;">Training plan</p><div class="card pad">' + rows + '</div><div class="run-note-sm">Tap a week to set daily miles. Auto-split spreads the weekly total across the days for you.</div>';
@@ -1856,12 +1867,12 @@ function renderRun() {
     '<p class="eyebrow" style="margin-top:24px;">This week\u2019s runs</p><div>' + runList + '</div>' + planSection;
 }
 function runAdd() {
+  const dateEl = document.getElementById("run-date"); const date = (dateEl && dateEl.value) ? dateEl.value : todayISO();
   const distEl = document.getElementById("run-dist"); const dist = parseFloat(distEl ? distEl.value : "");
   if (!Number.isFinite(dist) || dist <= 0) { alert("Enter the distance in miles."); return; }
-  const minEl = document.getElementById("run-min"); const minRaw = minEl ? minEl.value : "";
-  const min = (minRaw && minRaw.trim() !== "" && Number.isFinite(parseFloat(minRaw)) && parseFloat(minRaw) > 0) ? parseFloat(minRaw) : null;
+  const paceEl = document.getElementById("run-pace"); const paceSec = parsePace(paceEl ? paceEl.value : "");
   const noteEl = document.getElementById("run-note"); const note = ((noteEl ? noteEl.value : "") || "").trim();
-  run.runs.push({ id: uid(), date: todayISO(), miles: dist, minutes: min, note: note, ts: Date.now() });
+  run.runs.push({ id: uid(), date: date, miles: dist, paceSec: paceSec, note: note, ts: Date.now() });
   saveRun(); renderRun();
 }
 function onRunClick(e) {
@@ -1886,6 +1897,7 @@ function onRunClick(e) {
     run.dayPlan[w] = wts.map(x => x === 0 ? null : round1(x * g));
     saveRun(); renderRun();
   }
+  else if (a === "rw-cleardays") { delete run.dayPlan[btn.dataset.week]; saveRun(); renderRun(); }
 }
 function onRunChange(e) {
   const t = e.target;
