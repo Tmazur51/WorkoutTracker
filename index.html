@@ -295,6 +295,18 @@
   .rw-mi { font-size: 12px; color: var(--muted); flex-shrink: 0; }
   .rw-race { font-size: 13px; font-weight: 700; color: var(--orange); flex-shrink: 0; }
   .run-note-sm { font-size: 12px; color: var(--dim); margin-top: 8px; }
+  .run-today { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .run-today b { color: var(--text); font-weight: 700; }
+  .rw-plan-wrap { border-bottom: 1px solid var(--line); }
+  .rw-plan-wrap:last-child { border-bottom: 0; }
+  .rw-plan-wrap .rw-row { border-top: 0; }
+  .rw-days { padding: 4px 0 12px 30px; }
+  .rwd { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+  .rwd-dow { font-size: 13px; font-weight: 600; color: var(--muted); width: 38px; flex-shrink: 0; }
+  .rwd-mi { width: 72px; min-height: 34px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--text); font-family: var(--font-ui); font-size: 14px; font-weight: 600; text-align: center; padding: 3px; flex-shrink: 0; }
+  .rwd-u { font-size: 12px; color: var(--muted); }
+  .rwd-sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .rwd-sum b { color: var(--text); font-weight: 700; }
   .pd-caret { transition: transform 0.15s ease; }
   .pd-caret.open { transform: rotate(180deg); }
   .plan-collapsed-sum { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -445,7 +457,7 @@
   <div id="logflow"></div>
   <div id="foodsheet"></div>
   <div id="authsheet"></div>
-  <div id="version">v3.3</div>
+  <div id="version">v3.4</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -663,10 +675,12 @@ const K_RUN = "ironlog.run";
 let run = Store.load(K_RUN) || { goals: {}, runs: [] };
 if (!run || typeof run !== "object") run = { goals: {}, runs: [] };
 if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = [];
+if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {};
 const saveRun = () => { Store.save(K_RUN, run); touchLocal(); };
 let foodOpen = false, foodMode = "list", foodCat = "Protein", foodSelCat = "", foodSelIdx = -1, foodQtyStr = "1", fcName = "", fcCal = "", fcP = "", fcC = "", fcF = "";
 let foodPickTarget = "log";
 let raceEditOpen = false;
+const runPlanOpen = new Set();
 let recipeName = "", recipeIngredients = [], recipeServingsStr = "1";
 let riName = "", riCal = "", riP = "", riC = "", riF = "", riScoopsStr = "1";
 const planExpanded = new Set();
@@ -1796,9 +1810,12 @@ function renderRun() {
   const daysLeft = 7 - weekdayMon(todayISO());
   const metMsg = remaining <= 0 ? "Weekly goal hit \u2014 nice work." : (round1(remaining) + " mi to go \u00b7 " + daysLeft + (daysLeft === 1 ? " day" : " days") + " left");
   const goalRow = hasRace ? '<div class="run-sub">Goal from your plan</div>' : '<div class="food-goalrow"><span class="pick-sub">Weekly goal (mi)</span><input type="text" class="num" id="run-goal" inputmode="decimal" value="' + goal + '"></div>';
+  const tdp = run.dayPlan[thisMon]; const tIdx = weekdayMon(todayISO());
+  const todayPlan = (tdp && tdp[tIdx] != null) ? tdp[tIdx] : null;
+  const todayLine = todayPlan != null ? '<div class="run-today">Today\u2019s plan: <b>' + round1(todayPlan) + ' mi</b></div>' : (tdp ? '<div class="run-today">Today: rest day</div>' : '');
   const card = '<div class="card pad food-totals" style="margin-top:10px;"><div class="food-cal-big">' + round1(done) + '</div><div class="food-cal-sub">of ' + goal + ' mi this week</div>' +
     '<div class="fbar"><div class="fbar-fill' + (done >= goal ? " good" : "") + '" style="width:' + pct + '%"></div></div>' +
-    '<div class="run-sub">' + metMsg + '</div>' + goalRow + '</div>';
+    '<div class="run-sub">' + metMsg + '</div>' + todayLine + goalRow + '</div>';
   const form = '<div class="card" style="padding:16px; margin-top:10px;"><div class="run-form-grid"><div><div class="pick-lbl">Distance (mi)</div><input type="text" class="num" id="run-dist" inputmode="decimal" placeholder="4"></div><div><div class="pick-lbl">Time (min) <span class="opt">(opt)</span></div><input type="text" class="num" id="run-min" inputmode="numeric" placeholder="\u2014"></div></div>' +
     '<input type="text" id="run-note" placeholder="Note (optional, e.g. easy run)" style="margin-top:10px;">' +
     '<button class="btn-primary" data-action="run-add" style="margin-top:10px;">Add run</button></div>';
@@ -1817,10 +1834,19 @@ function renderRun() {
     const rows = pweeks.map(w => {
       const isRace = auto[w] && auto[w].race;
       const now = w === thisMon;
-      if (isRace) return '<div class="rw-row plan"><span class="rw-label">' + weekLabel(w) + '</span><span class="rw-race">Race \uD83C\uDFC1</span></div>';
-      return '<div class="rw-row plan"><span class="rw-label">' + weekLabel(w) + (now ? ' \u00b7 now' : '') + '</span><input type="text" class="num rw-goal" data-week="' + w + '" inputmode="decimal" value="' + effectiveGoal(w) + '"><span class="rw-mi">mi</span></div>';
+      if (isRace) return '<div class="rw-row plan"><span style="width:30px;flex-shrink:0"></span><span class="rw-label">' + weekLabel(w) + '</span><span class="rw-race">Race \uD83C\uDFC1</span></div>';
+      const open = runPlanOpen.has(w);
+      const caret = '<button class="icon-btn pd-caret' + (open ? " open" : "") + '" data-action="rw-toggle" data-week="' + w + '" aria-label="Days">' + SVG.caret + '</button>';
+      const head = '<div class="rw-row plan">' + caret + '<span class="rw-label">' + weekLabel(w) + (now ? ' \u00b7 now' : '') + '</span><input type="text" class="num rw-goal" data-week="' + w + '" inputmode="decimal" value="' + effectiveGoal(w) + '"><span class="rw-mi">mi</span></div>';
+      if (!open) return head;
+      const dp = run.dayPlan[w] || [];
+      const dayRows = DOW.map((dn, i) => { const v = (dp[i] != null) ? dp[i] : ""; return '<div class="rwd"><span class="rwd-dow">' + dn + '</span><input type="text" class="num rwd-mi" data-week="' + w + '" data-day="' + i + '" inputmode="decimal" value="' + v + '" placeholder="rest"><span class="rwd-u">mi</span></div>'; }).join("");
+      let sum = 0; dp.forEach(x => { if (x) sum += x; });
+      const g = effectiveGoal(w);
+      const sumline = '<div class="rwd-sum"><span>Days total: <b>' + round1(sum) + '</b> / ' + g + ' mi' + (Math.abs(sum - g) < 0.5 && sum > 0 ? ' \u2713' : '') + '</span><button class="btn-mini gray" data-action="rw-autosplit" data-week="' + w + '">Auto-split</button></div>';
+      return '<div class="rw-plan-wrap">' + head + '<div class="rw-days">' + dayRows + sumline + '</div></div>';
     }).join("");
-    planSection = '<p class="eyebrow" style="margin-top:24px;">Training plan</p><div class="card pad">' + rows + '</div><div class="run-note-sm">Edit any week to override it \u2014 the rest follow the plan automatically.</div>';
+    planSection = '<p class="eyebrow" style="margin-top:24px;">Training plan</p><div class="card pad">' + rows + '</div><div class="run-note-sm">Tap a week to set daily miles. Auto-split spreads the weekly total across the days for you.</div>';
   } else {
     let weeks = []; for (let i = 0; i < 6; i++) { const d = new Date(thisMon + "T00:00:00"); d.setDate(d.getDate() - i * 7); weeks.push(d.toISOString().slice(0, 10)); }
     const recent = weeks.map(mon => { const mi = runMilesInWeek(mon); const g = effectiveGoal(mon); const p = g > 0 ? Math.min(100, Math.round(mi / g * 100)) : 0; return '<div class="rw-row"><span class="rw-label">' + weekLabel(mon) + (mon === thisMon ? ' \u00b7 now' : '') + '</span><div class="rw-bar"><div class="rw-fill' + (mi >= g ? " good" : "") + '" style="width:' + p + '%"></div></div><span class="rw-val">' + round1(mi) + '/' + g + '</span></div>'; }).join("");
@@ -1853,11 +1879,19 @@ function onRunClick(e) {
   }
   else if (a === "race-edit") { raceEditOpen = true; renderRun(); }
   else if (a === "race-cancel") { raceEditOpen = false; renderRun(); }
+  else if (a === "rw-toggle") { const w = btn.dataset.week; if (runPlanOpen.has(w)) runPlanOpen.delete(w); else runPlanOpen.add(w); renderRun(); }
+  else if (a === "rw-autosplit") {
+    const w = btn.dataset.week; const g = effectiveGoal(w);
+    const wts = [0, 0.15, 0.2, 0.15, 0, 0.35, 0.15];
+    run.dayPlan[w] = wts.map(x => x === 0 ? null : round1(x * g));
+    saveRun(); renderRun();
+  }
 }
 function onRunChange(e) {
   const t = e.target;
   if (t.id === "run-goal") { const v = parseFloat(t.value); const m = mondayISO(todayISO()); if (Number.isFinite(v) && v > 0) run.goals[m] = v; else delete run.goals[m]; saveRun(); renderRun(); return; }
   if (t.classList.contains("rw-goal")) { const w = t.dataset.week; const v = parseFloat(t.value); if (Number.isFinite(v) && v > 0) run.goals[w] = v; else delete run.goals[w]; saveRun(); renderRun(); return; }
+  if (t.classList.contains("rwd-mi")) { const w = t.dataset.week; const i = +t.dataset.day; if (!Array.isArray(run.dayPlan[w])) run.dayPlan[w] = [null, null, null, null, null, null, null]; const v = parseFloat(t.value); run.dayPlan[w][i] = (Number.isFinite(v) && v > 0) ? v : null; saveRun(); renderRun(); return; }
 }
 
 /* ---- Supabase cloud sync ---- */
