@@ -459,7 +459,7 @@
   <div id="logflow"></div>
   <div id="foodsheet"></div>
   <div id="authsheet"></div>
-  <div id="version">v3.6</div>
+  <div id="version">v3.8</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -679,6 +679,9 @@ if (!run || typeof run !== "object") run = { goals: {}, runs: [] };
 if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = [];
 if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {};
 const saveRun = () => { Store.save(K_RUN, run); touchLocal(); };
+const K_CUSTEX = "ironlog.custex";
+let custEx = Store.load(K_CUSTEX); if (!Array.isArray(custEx)) custEx = [];
+const saveCustEx = () => { Store.save(K_CUSTEX, custEx); touchLocal(); };
 let foodOpen = false, foodMode = "list", foodCat = "Protein", foodSelCat = "", foodSelIdx = -1, foodQtyStr = "1", fcName = "", fcCal = "", fcP = "", fcC = "", fcF = "";
 let foodPickTarget = "log";
 let raceEditOpen = false;
@@ -793,7 +796,7 @@ function currentSeries() {
   const u = body.weightUnit;
   if (chartSel === "__bw__") return body.weights.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).map(w => ({ date: w.date, value: round1(u === "kg" ? w.kg : w.kg * LB) }));
   const map = new Map();
-  allEntries().filter(e => e.name === chartSel && e.weight != null).forEach(e => { const kg = e.unit === "kg" ? e.weight : e.weight / LB; const disp = round1(u === "kg" ? kg : kg * LB); const cur = map.get(e.date); if (cur == null || disp > cur) map.set(e.date, disp); });
+  allEntries().filter(e => e.weight != null && norm(e.name) === chartSel).forEach(e => { const kg = e.unit === "kg" ? e.weight : e.weight / LB; const disp = round1(u === "kg" ? kg : kg * LB); const cur = map.get(e.date); if (cur == null || disp > cur) map.set(e.date, disp); });
   return [...map.entries()].map(([date, value]) => ({ date, value })).sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
@@ -987,10 +990,12 @@ function renderBody() {
   $("stat-protein-basis").textContent = goalLabel(body.goal);
 }
 function renderChartSelect() {
-  const names = [...new Set(allEntries().filter(e => e.weight != null).map(e => e.name))].sort();
-  const opts = ['<option value="__bw__">Body weight</option>'].concat(names.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>'));
+  const byNorm = {}; const order = [];
+  allEntries().forEach(e => { if (e.weight == null) return; const k = norm(e.name); if (!byNorm[k]) { byNorm[k] = e.name; order.push(k); } });
+  order.sort((a, b) => (byNorm[a].toLowerCase() < byNorm[b].toLowerCase() ? -1 : 1));
+  const opts = ['<option value="__bw__">Body weight</option>'].concat(order.map(k => '<option value="' + esc(k) + '">' + esc(byNorm[k]) + '</option>'));
   const sel = $("chart-select"); sel.innerHTML = opts.join("");
-  if (["__bw__"].concat(names).indexOf(chartSel) === -1) chartSel = body.weights.length ? "__bw__" : (names[0] || "__bw__");
+  if (["__bw__"].concat(order).indexOf(chartSel) === -1) chartSel = body.weights.length ? "__bw__" : (order[0] || "__bw__");
   sel.value = chartSel;
 }
 function renderChart() {
@@ -1018,10 +1023,11 @@ function setTab(t) {
 function updateHint() {
   const name = $("ex-name").value.trim(), hint = $("hint");
   if (!name) { hint.innerHTML = ""; return; }
-  const prev = lastEntryFor(name, todayISO());
+  const prev = lastEntryElsewhere(name, activeWorkout() ? activeWorkout().id : null);
   if (!prev) { hint.innerHTML = "First time logging this \u2014 sets the baseline."; return; }
   const w = prev.weight == null ? "\u2014" : prev.weight + " " + prev.unit;
   hint.innerHTML = "Last time \u00b7 <b>" + esc(w) + " \u00d7 " + repText(prev) + " \u00d7 " + prev.sets + "</b> on " + fmtShort(prev.date);
+  if (!addFail && $("ex-weight").value.trim() === "" && prev.weight != null) $("ex-weight").value = prev.weight;
 }
 
 /* ---- log actions ---- */
@@ -1131,7 +1137,7 @@ function saveHeight() {
   saveBody(); renderBody();
 }
 function exportData() {
-  const payload = { app: "onward", version: 7, workouts, body, plan: { plans: plans, activeId: activePlanId }, food, run };
+  const payload = { app: "onward", version: 8, workouts, body, plan: { plans: plans, activeId: activePlanId }, food, run, custEx };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob); const a = document.createElement("a");
   a.href = url; a.download = "onward-backup-" + todayISO() + ".json"; a.click(); URL.revokeObjectURL(url);
@@ -1151,10 +1157,11 @@ function importData(file) {
       if (data && data.body) { body = Object.assign(body, data.body); if (!Array.isArray(body.weights)) body.weights = []; }
       if (data && data.plan) loadPlanStructure(data.plan);
       if (data && data.food && typeof data.food === "object" && data.food.days) food = data.food;
-      if (data && data.run && typeof data.run === "object") { run = data.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; }
+      if (data && data.run && typeof data.run === "object") { run = data.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; }
+      if (data && Array.isArray(data.custEx)) custEx = data.custEx;
       for (const w of workouts) { if (w.done === false && w.date < todayISO()) w.done = true; }
       const tw = activeWorkout(); if (tw) expandedSet.add(tw.id);
-      save(); saveBody(); savePlan(); saveFood(); saveRun(); renderAll();
+      save(); saveBody(); savePlan(); saveFood(); saveRun(); saveCustEx(); renderAll();
     } catch (err) { alert("That file couldn't be read as an Onward backup."); }
   };
   reader.readAsText(file);
@@ -1228,6 +1235,7 @@ function pickerAdd() {
     if (pickerFail) ex = { id: uid(), name: name, base: base, mods: mods, sets: sets, reps: 0, repMax: null, toFailure: true };
     else { const rr = parseRepsPair(pickerRepLowStr, pickerRepHighStr); if (!rr) { alert("Enter whole-number reps."); return; } ex = { id: uid(), name: name, base: base, mods: mods, sets: sets, reps: rr.reps, repMax: rr.repMax, toFailure: false }; }
   }
+  if (pickerMovement && pickerMovement.custom) { const nm = (name || "").trim(); if (nm && !custEx.some(x => x.toLowerCase() === nm.toLowerCase())) { custEx.push(nm); saveCustEx(); } }
   d.exercises.push(ex);
   savePlan(); pickerMovement = null; renderPlan(); renderPicker();
 }
@@ -1238,9 +1246,14 @@ function renderPicker() {
   box.style.display = "flex";
   let inner = "";
   if (!pickerMovement) {
-    const cats = ["Push", "Pull", "Legs", "Core", "Cardio", "All"];
-    const catChips = cats.map(c => '<button class="chip-btn' + (pickerCat === c ? " on" : "") + '" data-action="picker-cat" data-cat="' + c + '">' + c + '</button>').join("");
-    const list = pickerMovementsFor(pickerCat).map(it => '<button class="pick-item" data-action="picker-move" data-cat="' + it.cat + '" data-idx="' + it.idx + '"><span>' + esc(it.m) + '</span>' + SVG.caretR + '</button>').join("");
+    const cats = ["My exercises", "Push", "Pull", "Legs", "Core", "Cardio", "All"];
+    const catChips = cats.map(c => '<button class="chip-btn' + (pickerCat === c ? " on" : "") + '" data-action="picker-cat" data-cat="' + esc(c) + '">' + c + '</button>').join("");
+    let list;
+    if (pickerCat === "My exercises") {
+      list = custEx.length ? custEx.map(n => '<div class="pick-row-wrap"><button class="pick-item" style="flex:1" data-action="picker-saved" data-name="' + esc(n) + '"><span>' + esc(n) + '</span>' + SVG.caretR + '</button><button class="icon-btn danger" data-action="picker-delsaved" data-name="' + esc(n) + '" aria-label="Delete">' + SVG.trash + '</button></div>').join("") : '<div class="empty small">No saved exercises yet. Make one with "Custom exercise" below and it\u2019s saved here for every split.</div>';
+    } else {
+      list = pickerMovementsFor(pickerCat).map(it => '<button class="pick-item" data-action="picker-move" data-cat="' + it.cat + '" data-idx="' + it.idx + '"><span>' + esc(it.m) + '</span>' + SVG.caretR + '</button>').join("");
+    }
     inner = '<div class="pick-head"><span style="width:34px"></span><div class="pick-title">Add to ' + esc(d.name) + '</div><button class="icon-btn" data-action="picker-close" aria-label="Close">' + SVG.close + '</button></div>' +
       '<div class="chips" style="margin-bottom:14px;">' + catChips + '</div>' +
       '<div class="pick-list">' + list + '<button class="pick-item custom" data-action="picker-custom"><span>Custom exercise\u2026</span>' + SVG.caretR + '</button></div>';
@@ -1281,6 +1294,8 @@ function onPickerClick(e) {
   else if (a === "picker-cat") { pickerCat = btn.dataset.cat; renderPicker(); }
   else if (a === "picker-move") { const it = CATALOG[btn.dataset.cat][+btn.dataset.idx]; pickerMovement = it; pickerEquip = (it.eq && it.eq.length) ? it.eq[0] : null; pickerVar = null; pickerSetsStr = "3"; pickerRepLowStr = "8"; pickerRepHighStr = ""; pickerFail = false; pickerCMinStr = "30"; pickerCDistStr = ""; pickerCUnit = "mi"; pickerCGoal = "time"; renderPicker(); }
   else if (a === "picker-custom") { pickerMovement = { custom: true }; pickerEquip = null; pickerVar = null; pickerCustomName = ""; pickerSetsStr = "3"; pickerRepLowStr = "8"; pickerRepHighStr = ""; pickerFail = false; renderPicker(); }
+  else if (a === "picker-saved") { pickerMovement = { m: btn.dataset.name, eq: [], va: [] }; pickerEquip = null; pickerVar = null; pickerSetsStr = "3"; pickerRepLowStr = "8"; pickerRepHighStr = ""; pickerFail = false; renderPicker(); }
+  else if (a === "picker-delsaved") { const nm = btn.dataset.name; if (confirm('Remove "' + nm + '" from your saved exercises?')) { custEx = custEx.filter(x => x !== nm); saveCustEx(); renderPicker(); } }
   else if (a === "picker-fail") { pickerFail = !pickerFail; renderPicker(); }
   else if (a === "picker-cunit") { pickerCUnit = btn.dataset.u; renderPicker(); }
   else if (a === "picker-cgoal") { pickerCGoal = btn.dataset.g; renderPicker(); }
@@ -1910,7 +1925,7 @@ function onRunChange(e) {
 function localHasData() { return workouts.length > 0 || plan.days.length > 0 || (body.weights && body.weights.length > 0) || Object.keys(food.days || {}).some(function (d) { return (food.days[d] || []).length > 0; }); }
 async function pushCloud() {
   if (!sb || !session) return;
-  try { await sb.from("app_data").upsert({ user_id: session.user.id, payload: { workouts: workouts, body: body, plan: { plans: plans, activeId: activePlanId }, food: food, run: run }, updated_at: new Date(localTS || Date.now()).toISOString() }, { onConflict: "user_id" }); } catch (e) {}
+  try { await sb.from("app_data").upsert({ user_id: session.user.id, payload: { workouts: workouts, body: body, plan: { plans: plans, activeId: activePlanId }, food: food, run: run, custEx: custEx }, updated_at: new Date(localTS || Date.now()).toISOString() }, { onConflict: "user_id" }); } catch (e) {}
 }
 function applyCloud(p) {
   if (!p) return;
@@ -1919,9 +1934,10 @@ function applyCloud(p) {
   if (p.body) { body = Object.assign({ heightCm: null, heightUnit: "ft", weightUnit: "lb", goal: "build", weights: [] }, p.body); if (!Array.isArray(body.weights)) body.weights = []; }
   if (p.plan) loadPlanStructure(p.plan);
   if (p.food && p.food.days) food = p.food;
-  if (p.run && typeof p.run === "object") { run = p.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; }
+  if (p.run && typeof p.run === "object") { run = p.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; }
+  if (Array.isArray(p.custEx)) custEx = p.custEx;
   for (const w of workouts) { if (w.done === false && w.date < todayISO()) w.done = true; }
-  Store.save(K_WORKOUTS, workouts); Store.save(K_BODY, body); Store.save(K_PLAN, plan); Store.save(K_FOOD, food); Store.save(K_RUN, run);
+  Store.save(K_WORKOUTS, workouts); Store.save(K_BODY, body); Store.save(K_PLAN, plan); Store.save(K_FOOD, food); Store.save(K_RUN, run); Store.save(K_CUSTEX, custEx);
   const tw = activeWorkout(); if (tw) expandedSet.add(tw.id);
   renderAll();
 }
