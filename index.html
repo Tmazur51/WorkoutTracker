@@ -349,6 +349,21 @@
   .flow-target { font-size: 13px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
   .flow-last { font-size: 13px; color: var(--muted); margin-top: 8px; }
   .flow-last b { color: var(--text); font-weight: 700; }
+  .flow-prog { height: 5px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 2px 0 14px; }
+  .flow-prog-fill { height: 100%; background: var(--ink); border-radius: 999px; transition: width 0.2s ease; }
+  .flow-lastrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .flow-lastrow .flow-last { margin-top: 0; }
+  .flow-step-row { margin-top: 16px; }
+  .stepper { display: flex; align-items: stretch; gap: 8px; margin-top: 6px; }
+  .step-btn { appearance: none; width: 58px; flex-shrink: 0; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); font-size: 26px; font-weight: 600; border-radius: 12px; cursor: pointer; line-height: 1; touch-action: manipulation; }
+  .step-btn:active { background: var(--line); }
+  .stepper .step-in { flex: 1; min-width: 0; min-height: 56px; text-align: center; font-size: 24px; font-weight: 700; }
+  .start-today-btn { appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: 14px 16px; margin-top: 10px; background: var(--ink); color: #fff; cursor: pointer; font-family: var(--font-ui); }
+  .stb-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; font-weight: 700; }
+  .stb-name { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+  .stb-desc { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+  .start-grp { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); font-weight: 700; margin: 10px 0 6px; }
+  .wk-note { font-size: 14px; color: var(--text); background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
   .flow-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 4px; }
   .flow-inputs input.num { width: 100%; min-height: 48px; font-size: 18px; }
   .ed-card { background: #FBFBF9; border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; margin-bottom: 10px; }
@@ -477,7 +492,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v4.5</div>
+      <div id="version">v4.6</div>
     </footer>
   </div>
 
@@ -891,7 +906,8 @@ function workoutCardHTML(w) {
   let bodyHtml = "";
   if (expanded) {
     const chooser = openChooserId === w.id ? typeChooserHTML(w) : '<button class="link-btn change" data-action="edit-type" data-wid="' + w.id + '">' + SVG.pencil + ' Change day label</button>';
-    const rows = w.entries.length ? w.entries.map(e => entryDisplayHTML(w, e)).join("") : '<div class="empty small">No exercises yet.' + (isToday ? " Add one below." : "") + '</div>';
+    const noteHtml = w.note ? '<div class="wk-note">' + esc(w.note) + '</div>' : "";
+    const rows = w.entries.length ? w.entries.map(e => entryDisplayHTML(w, e)).join("") : (w.note ? "" : '<div class="empty small">No exercises yet.' + (isToday ? " Add one below." : "") + '</div>');
     let rLow = 0, rHigh = 0, cMin = 0, cCal = 0; w.entries.forEach(e => { if (e.kind === "cardio") { cMin += (e.minutes || 0); cCal += (e.calories || 0); return; } if (e.toFailure) return; const hi = e.repMax || e.reps; rLow += (e.sets || 0) * e.reps; rHigh += (e.sets || 0) * hi; });
     const repsStr = rHigh > rLow ? (rLow + "-" + rHigh) : ("" + rLow);
     const tParts = [];
@@ -899,16 +915,28 @@ function workoutCardHTML(w) {
     if (cMin > 0) { let c = cMin + " min"; if (cCal > 0) c += " \u00b7 " + cCal + " cal"; tParts.push(c); }
     const totalLine = w.entries.length && tParts.length ? '<div class="wk-total">Total \u00b7 ' + tParts.join(" \u00b7 ") + '</div>' : "";
     const editBtn = w.entries.some(e => e.kind !== "cardio") ? '<button class="btn-ghost wide" data-action="edit-workout" data-wid="' + w.id + '" style="margin-top:2px;">Edit weights &amp; reps</button>' : "";
-    bodyHtml = '<div class="wk-body">' + chooser + rows + totalLine + editBtn + '<div class="wk-foot"><button class="link-btn danger" data-action="del-workout" data-wid="' + w.id + '">' + SVG.trash + ' Delete workout</button></div></div>';
+    bodyHtml = '<div class="wk-body">' + chooser + noteHtml + rows + totalLine + editBtn + '<div class="wk-foot"><button class="link-btn danger" data-action="del-workout" data-wid="' + w.id + '">' + SVG.trash + ' Delete workout</button></div></div>';
   }
   return '<div class="wk-card">' + main + bodyHtml + '</div>';
 }
 function startPromptHTML(hasToday) {
+  const ap = activePlan();
+  const tIdx = weekdayMon(todayISO());
+  const todayId = (ap && Array.isArray(ap.schedule)) ? ap.schedule[tIdx] : null;
+  const todayD = todayId && ap ? ap.days.find(x => x.id === todayId) : null;
   let html = '<div class="card pad"><div class="start-title">' + (hasToday ? "Log another workout" : "Log a workout") + '</div>';
+  if (todayD && !hasToday) {
+    html += '<button class="start-today-btn" data-action="log-plan" data-did="' + todayD.id + '"><span class="stb-lbl">Today\u2019s workout \u00b7 tap to start</span><span class="stb-name">' + esc(todayD.name) + '</span>' + (todayD.desc ? '<span class="stb-desc">' + esc(todayD.desc) + '</span>' : '') + '</button>';
+  }
   if (plan.days.length) {
-    html += '<div class="start-sub">Pick one of your workouts:</div><div class="chips">' + plan.days.map(d => '<button class="chip-btn" data-action="log-plan" data-did="' + d.id + '">' + esc(d.name) + '</button>').join("") + '</div>';
+    html += '<div class="start-sub" style="margin-top:' + (todayD && !hasToday ? 16 : 2) + 'px;">' + (todayD && !hasToday ? "Or pick another:" : "Pick a workout to start:") + '</div>';
+    WCATS.forEach(c => {
+      const inCat = plan.days.filter(d => (d.cat || "strength") === c[0]);
+      if (!inCat.length) return;
+      html += '<div class="start-grp">' + c[1] + '</div><div class="chips">' + inCat.map(d => '<button class="chip-btn" data-action="log-plan" data-did="' + d.id + '">' + esc(workoutShort(d)) + '</button>').join("") + '</div>';
+    });
   } else {
-    html += '<div class="start-sub">You haven\u2019t built any workouts yet \u2014 head to the Plan tab to create one.</div>';
+    html += '<div class="start-sub">No workouts yet \u2014 build one below, or on the Frisbee tab.</div>';
   }
   html += '<div class="start-sub" style="margin-top:14px;">Or start a blank one:</div><div class="inline-row"><input type="text" class="start-custom" placeholder="Name (optional)"><button class="btn-save" data-action="start-blank">Blank</button></div></div>';
   return html;
@@ -1549,7 +1577,7 @@ function loadFlowStep() {
 function logWorkoutFromPlan(did) {
   const d = plan.days.find(x => x.id === did); if (!d) return;
   const cur = activeWorkout(); if (cur) cur.done = true;
-  const w = { id: uid(), date: todayISO(), type: d.name, entries: [], done: false, ts: Date.now() };
+  const w = { id: uid(), date: todayISO(), type: d.name, entries: [], done: false, ts: Date.now(), note: (d.desc || "").trim() };
   workouts.push(w); expandedSet.add(w.id);
   const ids = [];
   d.exercises.forEach((pe, i) => {
@@ -1571,7 +1599,8 @@ function renderFlow() {
   const n = flowIds.length, i = flowIdx;
   const nextLabel = i < n - 1 ? "Next \u2192" : "Done";
   const backBtn = i > 0 ? '<button class="icon-btn" data-action="flow-back" aria-label="Back">' + SVG.caretL + '</button>' : '<span style="width:34px"></span>';
-  const head = '<div class="pick-head">' + backBtn + '<div class="pick-title">Exercise ' + (i + 1) + ' of ' + n + '</div><button class="icon-btn" data-action="flow-close" aria-label="Close">' + SVG.close + '</button></div>';
+  const head = '<div class="pick-head">' + backBtn + '<div class="pick-title">Exercise ' + (i + 1) + ' of ' + n + '</div><button class="icon-btn" data-action="flow-close" aria-label="Close">' + SVG.close + '</button></div>' +
+    '<div class="flow-prog"><div class="flow-prog-fill" style="width:' + Math.round((i + 1) / n * 100) + '%"></div></div>';
   const nameBlock = '<div class="flow-name">' + esc(exBase(e)) + '</div>' + (exMods(e).length ? '<div class="ex-mods" style="margin-top:6px;">' + exMods(e).map(m => '<span class="ex-mod">' + esc(m) + '</span>').join("") + '</div>' : "");
   let body;
   if (e.kind === "cardio") {
@@ -1589,10 +1618,12 @@ function renderFlow() {
     const lastRef = prev ? '<div class="flow-last">Last time: <b>' + (prev.weight == null ? "\u2014" : prev.weight + " " + prev.unit) + " \u00d7 " + repText(prev) + '</b> \u00b7 ' + fmtShort(prev.date) + '</div>' : '<div class="flow-last">First time doing this</div>';
     const target = e.toFailure ? (e.sets + " \u00d7 failure") : (e.sets + " \u00d7 " + repText(e));
     const units = '<div class="seg"><button type="button" class="' + (flowUnit === "lb" ? "on" : "") + '" data-action="flow-unit" data-u="lb">lb</button><button type="button" class="' + (flowUnit === "kg" ? "on" : "") + '" data-action="flow-unit" data-u="kg">kg</button></div>';
-    const repsField = e.toFailure ? '<div class="pick-failinline">to failure</div>' : '<input type="text" class="num flow-reps" inputmode="numeric" value="' + esc(flowRepsStr) + '">';
-    body = '<div class="flow-target">Target \u00b7 ' + target + '</div>' + lastRef +
-      '<div class="flow-inputs"><div><div class="pick-lbl">Weight</div><input type="text" class="num flow-weight" inputmode="decimal" value="' + esc(flowWeightStr) + '" placeholder="\u2014"></div><div><div class="pick-lbl">Reps</div>' + repsField + '</div></div>' +
-      '<div class="pick-subrow" style="margin-top:2px;"><span class="pick-sub">Unit</span>' + units + '</div>';
+    const sameBtn = prev ? '<button type="button" class="btn-mini gray" data-action="flow-same">Same as last time</button>' : '';
+    const weightRow = '<div class="flow-step-row"><div class="pick-lbl">Weight (' + flowUnit + ')</div><div class="stepper"><button type="button" class="step-btn" data-action="flow-wdec" aria-label="Less weight">\u2212</button><input type="text" class="num flow-weight step-in" inputmode="decimal" value="' + esc(flowWeightStr) + '" placeholder="\u2014"><button type="button" class="step-btn" data-action="flow-winc" aria-label="More weight">+</button></div></div>';
+    const repsRow = e.toFailure ? '<div class="flow-step-row"><div class="pick-lbl">Reps</div><div class="pick-failinline">to failure</div></div>' : '<div class="flow-step-row"><div class="pick-lbl">Reps</div><div class="stepper"><button type="button" class="step-btn" data-action="flow-rdec" aria-label="Fewer reps">\u2212</button><input type="text" class="num flow-reps step-in" inputmode="numeric" value="' + esc(flowRepsStr) + '"><button type="button" class="step-btn" data-action="flow-rinc" aria-label="More reps">+</button></div></div>';
+    body = '<div class="flow-target">Target \u00b7 ' + target + '</div><div class="flow-lastrow">' + lastRef + sameBtn + '</div>' +
+      weightRow + repsRow +
+      '<div class="pick-subrow" style="margin-top:6px;"><span class="pick-sub">Unit</span>' + units + '</div>';
   }
   const inner = head + nameBlock + body + '<button class="btn-primary" data-action="flow-next">' + nextLabel + '</button>';
   box.innerHTML = '<div class="pick-panel">' + inner + '</div>';
@@ -1624,6 +1655,22 @@ function onFlowClick(e) {
   else if (a === "flow-close") flowClose();
   else if (a === "flow-unit") { flowUnit = btn.dataset.u; renderFlow(); }
   else if (a === "flow-cunit") { flowCUnit = btn.dataset.u; renderFlow(); }
+  else if (a === "flow-winc" || a === "flow-wdec") {
+    const step = flowUnit === "kg" ? 2.5 : 5;
+    let w = parseFloat(flowWeightStr); if (!Number.isFinite(w)) w = 0;
+    w = a === "flow-winc" ? w + step : Math.max(0, w - step);
+    flowWeightStr = String(Math.round(w * 10) / 10); renderFlow();
+  }
+  else if (a === "flow-rinc" || a === "flow-rdec") {
+    let r = parseInt(String(flowRepsStr).split(/[-\u2013]/)[0], 10); if (!Number.isFinite(r)) r = 0;
+    r = a === "flow-rinc" ? r + 1 : Math.max(0, r - 1);
+    flowRepsStr = String(r); renderFlow();
+  }
+  else if (a === "flow-same") {
+    const fe = flowEntry(); const pv = fe ? lastEntryElsewhere(fe.name, flowWid) : null;
+    if (pv) { flowWeightStr = pv.weight == null ? "" : String(pv.weight); if (pv.unit) flowUnit = pv.unit; if (!pv.toFailure && pv.reps) flowRepsStr = String(pv.reps); }
+    renderFlow();
+  }
 }
 function onFlowInput(e) {
   const t = e.target;
@@ -2010,8 +2057,8 @@ function runAdd() {
 function onRunClick(e) {
   const btn = e.target.closest("[data-action]"); if (!btn) return;
   const a = btn.dataset.action;
-  if (a === "start-today") { logWorkoutFromPlan(btn.dataset.did); setTab("log"); return; }
-  if (a === "go-log") { setTab("log"); return; }
+  if (a === "start-today") { logWorkoutFromPlan(btn.dataset.did); setTab("strength"); return; }
+  if (a === "go-log") { setTab("strength"); return; }
   if (a === "run-add") runAdd();
   else if (a === "run-del") { run.runs = run.runs.filter(x => x.id !== btn.dataset.id); saveRun(); renderRun(); }
   else if (a === "race-save") {
