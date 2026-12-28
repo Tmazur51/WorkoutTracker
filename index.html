@@ -478,7 +478,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v4.2</div>
+      <div id="version">v4.3</div>
     </footer>
   </div>
 
@@ -487,7 +487,7 @@
     <button class="tab" data-tab="run"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15.5" cy="5" r="1.8"/><path d="M4 21l3.5-5 2.5-2-1-5"/><path d="M9 9l4.5 1.5 2.5-2.5"/><path d="M13.5 10.5l1 4 3.5 2.5"/><path d="M4.5 13.5l3-1.5"/></svg><span>Run</span></button>
     <button class="tab" data-tab="log"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="1.5" y="9" width="3" height="6" rx="1"/><rect x="4.5" y="10.5" width="2" height="3"/><rect x="6.5" y="11" width="11" height="2" rx="1"/><rect x="17.5" y="10.5" width="2" height="3"/><rect x="19.5" y="9" width="3" height="6" rx="1"/></svg><span>Log</span></button>
     <button class="tab" data-tab="history"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.5 8a9 9 0 111 6"/><path d="M12 8v4l3 2"/></svg><span>History</span></button>
-    <button class="tab" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5"/><path d="M9 11h6"/><path d="M9 15h4"/></svg><span>Edit</span></button>
+    <button class="tab" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5"/><path d="M9 11h6"/><path d="M9 15h4"/></svg><span>Plan</span></button>
     <button class="tab" data-tab="progress"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11"/><path d="M12 20V4"/><path d="M19 20v-6"/></svg><span>Progress</span></button>
     <button class="tab" data-tab="body"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg><span>Body</span></button>
   </div></nav>
@@ -728,6 +728,9 @@ const runPlanOpen = new Set();
 let recipeName = "", recipeIngredients = [], recipeServingsStr = "1";
 let riName = "", riCal = "", riP = "", riC = "", riF = "", riScoopsStr = "1";
 const planExpanded = new Set();
+const WCATS = [["strength", "Strength"], ["frisbee", "Frisbee"], ["marathon", "Marathon"]];
+function wcatLabel(k) { const f = WCATS.find(c => c[0] === k); return f ? f[1] : "Strength"; }
+let planCatFilter = "strength";
 let flowOpen = false, flowWid = null, flowIds = [], flowIdx = 0, flowWeightStr = "", flowRepsStr = "", flowUnit = "lb";
 let flowCMinStr = "", flowCDistStr = "", flowCUnit = "mi", flowCCalStr = "", flowCHrStr = "";
 const expandedSet = new Set();
@@ -908,7 +911,7 @@ function startPromptHTML(hasToday) {
   if (plan.days.length) {
     html += '<div class="start-sub">Pick one of your workouts:</div><div class="chips">' + plan.days.map(d => '<button class="chip-btn" data-action="log-plan" data-did="' + d.id + '">' + esc(d.name) + '</button>').join("") + '</div>';
   } else {
-    html += '<div class="start-sub">You haven\u2019t built any workouts yet \u2014 head to the Edit tab to create one.</div>';
+    html += '<div class="start-sub">You haven\u2019t built any workouts yet \u2014 head to the Plan tab to create one.</div>';
   }
   html += '<div class="start-sub" style="margin-top:14px;">Or start a blank one:</div><div class="inline-row"><input type="text" class="start-custom" placeholder="Name (optional)"><button class="btn-save" data-action="start-blank">Blank</button></div></div>';
   return html;
@@ -945,15 +948,21 @@ function planDayHTML(d) {
     const abbrTag = (d.abbr && d.abbr.trim()) ? '<span class="wk-abbr">' + esc(d.abbr.trim()) + '</span>' : "";
     return '<div class="wk-card">' + head + '<div class="plan-collapsed-sum">' + abbrTag + sum + '</div></div>';
   }
-  const meta = '<div class="plan-meta"><div class="pd-field"><div class="pick-lbl">Short label <span class="opt">(opt)</span></div><input type="text" class="pd-abbr" data-did="' + d.id + '" value="' + esc(d.abbr || "") + '" placeholder="e.g. AE 1"></div>' +
+  const catOpts = WCATS.map(c => '<option value="' + c[0] + '"' + ((d.cat || "strength") === c[0] ? " selected" : "") + '>' + c[1] + '</option>').join("");
+  const meta = '<div class="plan-meta"><div class="pd-field"><div class="pick-lbl">Area</div><select class="date-in pd-cat" data-did="' + d.id + '">' + catOpts + '</select></div>' +
+    '<div class="pd-field"><div class="pick-lbl">Short label <span class="opt">(opt)</span></div><input type="text" class="pd-abbr" data-did="' + d.id + '" value="' + esc(d.abbr || "") + '" placeholder="e.g. AE 1"></div>' +
     '<div class="pd-field"><div class="pick-lbl">What it is <span class="opt">(opt)</span></div><input type="text" class="pd-desc" data-did="' + d.id + '" value="' + esc(d.desc || "") + '" placeholder="e.g. 3 x 4 min on / 4 min off"></div></div>';
   const total = d.exercises.length ? '<div class="wk-total">Total \u00b7 ' + volumeStr + '</div>' : "";
   return '<div class="wk-card">' + head + meta + '<div class="plan-ex-list" data-did="' + d.id + '">' + rows + '</div>' + total + '<button class="btn-ghost wide" data-action="open-picker" data-did="' + d.id + '" style="margin-top:10px;">+ Add exercise</button></div>';
 }
 function weeklyPlanHTML() {
   const rows = DOW.map(function (dn, i) {
-    const opts = '<option value=""' + (plan.schedule[i] ? "" : " selected") + '>Rest day</option>' +
-      plan.days.map(function (d) { const lbl = (d.abbr && d.abbr.trim()) ? (d.abbr.trim() + " \u2014 " + d.name) : d.name; return '<option value="' + d.id + '"' + (plan.schedule[i] === d.id ? " selected" : "") + '>' + esc(lbl) + '</option>'; }).join("");
+    let opts = '<option value=""' + (plan.schedule[i] ? "" : " selected") + '>Rest day</option>';
+    WCATS.forEach(function (c) {
+      const inCat = plan.days.filter(d => (d.cat || "strength") === c[0]);
+      if (!inCat.length) return;
+      opts += '<optgroup label="' + c[1] + '">' + inCat.map(function (d) { const lbl = (d.abbr && d.abbr.trim()) ? (d.abbr.trim() + " \u2014 " + d.name) : d.name; return '<option value="' + d.id + '"' + (plan.schedule[i] === d.id ? " selected" : "") + '>' + esc(lbl) + '</option>'; }).join("") + '</optgroup>';
+    });
     return '<div class="week-row"><span class="week-dow">' + dn + '</span><select class="week-sel" data-dow="' + i + '">' + opts + '</select></div>';
   }).join("");
   return '<div class="card pad week-card"><div class="week-title">Your week</div>' + rows + '</div>';
@@ -979,9 +988,11 @@ function renderPlan() {
   const ap = activePlan();
   if (ap) {
     html += '<p class="eyebrow" style="margin-top:24px;">' + esc(ap.name) + ' \u2014 your week</p>' + weeklyPlanHTML();
-    html += '<p class="eyebrow" style="margin-top:22px;">Workouts</p>';
-    html += ap.days.length ? ap.days.map(planDayHTML).join("") : '<div class="empty small">No workouts in this split yet. Add one below, or start a new split from a template above.</div>';
-    html += '<button class="btn-ghost wide" data-action="add-day">+ Add a workout</button>';
+    const areaChips = WCATS.map(c => '<button class="chip-btn' + (planCatFilter === c[0] ? " on" : "") + '" data-action="plan-cat" data-cat="' + c[0] + '">' + c[1] + '</button>').join("");
+    html += '<p class="eyebrow" style="margin-top:24px;">Workout library</p><div class="chips" style="margin-bottom:14px;">' + areaChips + '</div>';
+    const inCat = ap.days.filter(d => (d.cat || "strength") === planCatFilter);
+    html += inCat.length ? inCat.map(planDayHTML).join("") : '<div class="empty small">No ' + wcatLabel(planCatFilter).toLowerCase() + ' workouts yet. Add one below.</div>';
+    html += '<button class="btn-ghost wide" data-action="add-day">+ Add ' + wcatLabel(planCatFilter).toLowerCase() + ' workout</button>';
   }
   box.innerHTML = html;
 }
@@ -1058,7 +1069,7 @@ function setTab(t) {
   activeTab = t;
   ["week", "log", "history", "plan", "progress", "body", "run"].forEach(p => { $("page-" + p).style.display = (p === t) ? "block" : "none"; });
   document.querySelectorAll(".tabbar .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  const subs = { week: "Your whole week at a glance", log: "Strength workouts \u00b7 log a session", history: "Your logged workouts", plan: "Build and edit your workouts", progress: "See your progress over time", body: "BMI and daily protein target", food: "Log meals against your targets", run: "Marathon \u00b7 miles, pace & plan" };
+  const subs = { week: "Your whole week at a glance", log: "Strength workouts \u00b7 log a session", history: "Your logged workouts", plan: "Build workouts \u00b7 strength, frisbee, marathon", progress: "See your progress over time", body: "BMI and daily protein target", food: "Log meals against your targets", run: "Marathon \u00b7 miles, pace & plan" };
   $("brand-sub").textContent = subs[t] || "";
   renderAll();
   window.scrollTo({ top: 0, behavior: "auto" });
@@ -1147,7 +1158,7 @@ function newSplit() {
 function activateSplit(pid) { const p = plans.find(x => x.id === pid); if (!p) return; activePlanId = pid; plan = p; savePlan(); renderAll(); window.scrollTo({ top: 0, behavior: "auto" }); }
 function delSplit(pid) { const p = plans.find(x => x.id === pid); if (!p) return; if (!confirm('Delete the "' + p.name + '" split? Your logged workouts are not affected.')) return; plans = plans.filter(x => x.id !== pid); if (activePlanId === pid) activePlanId = plans[0] ? plans[0].id : null; plan = activePlan() || { id: null, name: "", days: [], schedule: [null, null, null, null, null, null, null] }; savePlan(); renderAll(); }
 function renameSplit(pid, value) { const p = plans.find(x => x.id === pid); if (p) { p.name = value.trim() || "Split"; savePlan(); } }
-function addDay() { if (!plan || !plan.id) return; plan.days.push({ id: uid(), name: "New workout", exercises: [] }); savePlan(); renderPlan(); const inputs = document.querySelectorAll(".plan-day-name"); const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.select(); } }
+function addDay() { if (!plan || !plan.id) return; plan.days.push({ id: uid(), name: "New workout", exercises: [], cat: planCatFilter }); savePlan(); renderPlan(); const inputs = document.querySelectorAll(".plan-day-name"); const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.select(); } }
 function delDay(did) { const d = plan.days.find(x => x.id === did); if (!d) return; if (!confirm('Delete "' + d.name + '"?')) return; plan.days = plan.days.filter(x => x.id !== did); if (Array.isArray(plan.schedule)) plan.schedule = plan.schedule.map(s => s === did ? null : s); savePlan(); renderPlan(); }
 function addPlanEx(did) {
   const d = plan.days.find(x => x.id === did); if (!d) return;
@@ -1232,6 +1243,7 @@ function onCardAction(e) {
   else if (a === "ed-unit") { editUnit = btn.dataset.u; refreshCards(); }
   else if (a === "split-preset") applySplit(btn.dataset.split);
   else if (a === "new-split") newSplit();
+  else if (a === "plan-cat") { planCatFilter = btn.dataset.cat; renderPlan(); }
   else if (a === "activate-split") activateSplit(btn.dataset.pid);
   else if (a === "del-split") delSplit(btn.dataset.pid);
   else if (a === "add-day") addDay();
@@ -1246,6 +1258,7 @@ function onCardAction(e) {
   else if (a === "reset-plan") resetPlan();
 }
 function onPlanChange(e) {
+  const pc = e.target.closest(".pd-cat"); if (pc) { const d = plan.days.find(x => x.id === pc.dataset.did); if (d) { d.cat = pc.value; planCatFilter = pc.value; savePlan(); renderPlan(); } return; }
   const ab = e.target.closest(".pd-abbr"); if (ab) { const d = plan.days.find(x => x.id === ab.dataset.did); if (d) { d.abbr = ab.value; savePlan(); renderAll(); } return; }
   const de = e.target.closest(".pd-desc"); if (de) { const d = plan.days.find(x => x.id === de.dataset.did); if (d) { d.desc = de.value; savePlan(); renderAll(); } return; }
   const sel = e.target.closest(".week-sel");
@@ -1897,7 +1910,7 @@ function weekCombinedHTML() {
     const runCell = '<span class="wkc-run' + (miles != null ? '' : ' wkc-rest') + '">' + (miles != null ? round1(miles) + ' mi' : '\u2014') + '</span>';
     return '<div class="wkc-row' + (now ? ' now' : '') + '"><span class="wkc-dow">' + dn + (now ? ' \u00b7 today' : '') + '</span><span class="wkc-mid">' + mid + '</span>' + runCell + '</div>';
   }).join("");
-  return '<div class="card pad"><div class="week-title">This week \u00b7 lifting + running</div><div class="wkc-head"><span class="wkc-dow"></span><span class="wkc-lift wkc-colh">Workout</span><span class="wkc-run wkc-colh">Run</span></div>' + rows + '<div class="wkc-note">Assign a workout to each day in Edit \u00b7 set daily miles &amp; sessions on the Run tab.</div></div>';
+  return '<div class="card pad"><div class="week-title">This week \u00b7 lifting + running</div><div class="wkc-head"><span class="wkc-dow"></span><span class="wkc-lift wkc-colh">Workout</span><span class="wkc-run wkc-colh">Run</span></div>' + rows + '<div class="wkc-note">Assign a workout to each day in Plan \u00b7 set daily miles &amp; sessions on the Run tab.</div></div>';
 }
 function sessionsCardHTML() {
   const list = run.activities.length ? run.activities.slice().sort((a, b) => a.dow - b.dow).map(a => '<div class="sess-row"><span class="sess-info"><b>' + DOW[a.dow] + '</b> \u00b7 ' + esc(a.name) + (a.miles ? ' \u00b7 ~' + round1(a.miles) + ' mi' : '') + ' <span class="sess-tag ' + (a.hi ? "hi" : "lo") + '">' + (a.hi ? "High" : "Low") + '</span></span><button class="icon-btn danger" data-action="act-del" data-id="' + a.id + '" aria-label="Remove">' + SVG.trash + '</button></div>').join("") : '<div class="empty small">No fixed sessions yet. Add frisbee, track, conditioning, speed, etc. \u2014 their estimated miles count as training load so running ramps on top sensibly.</div>';
