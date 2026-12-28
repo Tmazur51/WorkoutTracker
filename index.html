@@ -425,6 +425,10 @@
   /* --- toast --- */
   .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(10px); background: var(--ink); color: var(--on-ink); font-family: var(--font-ui); font-size: 14px; font-weight: 700; padding: 10px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); opacity: 0; transition: opacity .2s, transform .2s; z-index: 200; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .auth-link { appearance: none; background: none; border: 0; padding: 8px 0 0; color: var(--muted); font-family: var(--font-ui); font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .auth-note { margin-top: 16px; padding: 12px 13px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .auth-note b { color: var(--text); }
+  .auth-code { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); color: var(--text); font-size: 13px; font-weight: 700; word-break: break-all; user-select: all; -webkit-user-select: all; }
   .flow-prog { height: 5px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 2px 0 14px; }
   .flow-prog-fill { height: 100%; background: var(--ink); border-radius: 999px; transition: width 0.2s ease; }
   .flow-lastrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
@@ -567,7 +571,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v5.2</div>
+      <div id="version">v5.3</div>
     </footer>
   </div>
 
@@ -834,7 +838,7 @@ const K_TS = "ironlog.ts", K_SYNCED = "ironlog.synced:" + SB_URL;
 let sb = null, session = null, cloudTimer = null;
 let localTS = Number(Store.load(K_TS)) || 0;
 let syncedOnce = !!Store.load(K_SYNCED);
-let authOpen = false, authEmail = "", authPw = "", authMsg = "";
+let authOpen = false, authEmail = "", authPw = "", authMsg = "", authMode = "signin", pwRecovery = false;
 function touchLocal() { localTS = Date.now(); try { Store.save(K_TS, localTS); } catch (e) {} if (sb && session) cloudMark(); }
 function cloudMark() { if (cloudTimer) clearTimeout(cloudTimer); cloudTimer = setTimeout(function () { cloudTimer = null; pushCloud(); }, 1500); }
 
@@ -2275,7 +2279,7 @@ function onRunChange(e) {
 /* ---- Supabase cloud sync ---- */
 function localHasData() { return workouts.length > 0 || plan.days.length > 0 || (body.weights && body.weights.length > 0) || Object.keys(food.days || {}).some(function (d) { return (food.days[d] || []).length > 0; }); }
 async function pushCloud() {
-  if (!sb || !session) return;
+  if (!sb || !session || pwRecovery) return;
   try { await sb.from("onward_data").upsert({ user_id: session.user.id, payload: { workouts: workouts, body: body, plan: { plans: plans, activeId: activePlanId }, food: food, run: run, custEx: custEx }, updated_at: new Date(localTS || Date.now()).toISOString() }, { onConflict: "user_id" }); } catch (e) {}
 }
 function applyCloud(p) {
@@ -2295,13 +2299,13 @@ function applyCloud(p) {
 function markSynced() { syncedOnce = true; try { Store.save(K_SYNCED, 1); } catch (e) {} }
 let reconciling = false;
 async function syncReconcile() {
-  if (!sb || !session || reconciling) return;
+  if (!sb || !session || reconciling || pwRecovery) return;
   reconciling = true;
   try {
     const res = await sb.from("onward_data").select("payload, updated_at").eq("user_id", session.user.id).maybeSingle();
     if (res.error) { updateSyncUI(); return; }
     const data = res.data;
-    if (!data) { await pushCloud(); markSynced(); updateSyncUI(); return; }
+    if (!data) { if (localHasData()) { await pushCloud(); markSynced(); } updateSyncUI(); return; }
     const cloudMs = Date.parse(data.updated_at) || 0;
     if (!syncedOnce && localHasData() && cloudMs !== localTS) {
       if (confirm("Your account already has saved data.\n\nOK = load your account's data onto this device.\nCancel = upload THIS device's data to your account instead.")) {
@@ -2325,26 +2329,72 @@ function updateSyncUI() {
 }
 function initSupabase() {
   if (!window.supabase || !window.supabase.createClient) { updateSyncUI(); return; }
-  try { sb = window.supabase.createClient(SB_URL, SB_KEY); } catch (e) { sb = null; updateSyncUI(); return; }
+  pwRecovery = /type=recovery/.test(location.hash) || /type=recovery/.test(location.search);
+  try { sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: "implicit" } }); } catch (e) { sb = null; updateSyncUI(); return; }
   sb.auth.getSession().then(function (r) { session = (r && r.data) ? r.data.session : null; onAuth(); });
-  sb.auth.onAuthStateChange(function (_ev, s) { session = s; onAuth(); });
+  sb.auth.onAuthStateChange(function (ev, s) {
+    session = s;
+    if (ev === "PASSWORD_RECOVERY") { pwRecovery = true; authMode = "newpw"; authPw = ""; authMsg = ""; authOpen = true; renderAuth(); updateSyncUI(); return; }
+    onAuth();
+  });
 }
-function onAuth() { updateSyncUI(); if (session) syncReconcile(); }
+function onAuth() { updateSyncUI(); if (session && !pwRecovery) syncReconcile(); }
 
 /* ---- auth sheet ---- */
-function openAuth() { authOpen = true; authMsg = ""; renderAuth(); }
+function openAuth() { authOpen = true; authMode = "signin"; authMsg = ""; renderAuth(); }
+function appURL() { return location.origin + location.pathname; }
 function renderAuth() {
   const box = document.getElementById("authsheet");
   if (!authOpen) { box.style.display = "none"; box.innerHTML = ""; return; }
   box.style.display = "flex";
-  const inner = '<div class="pick-head"><span style="width:34px"></span><div class="pick-title">Sync account</div><button class="icon-btn" data-action="auth-close" aria-label="Close">' + SVG.close + '</button></div>' +
-    '<div class="start-sub" style="margin-bottom:14px;">Sign in with the same email on your phone and computer to keep them in sync.</div>' +
-    '<div class="pick-lbl">Email</div><input type="email" class="auth-email" value="' + esc(authEmail) + '" placeholder="you@example.com" autocomplete="username" style="margin-bottom:12px;">' +
-    '<div class="pick-lbl">Password</div><input type="password" class="auth-pw" value="' + esc(authPw) + '" placeholder="at least 6 characters" autocomplete="current-password">' +
-    (authMsg ? '<div class="auth-msg">' + esc(authMsg) + '</div>' : "") +
-    '<button class="btn-primary" data-action="auth-signin" style="margin-top:14px;">Sign in</button>' +
-    '<button class="btn-ghost wide" data-action="auth-signup" style="margin-top:8px;">Create account</button>';
+  const head = t => '<div class="pick-head"><span style="width:34px"></span><div class="pick-title">' + t + '</div><button class="icon-btn" data-action="auth-close" aria-label="Close">' + SVG.close + '</button></div>';
+  const msg = authMsg ? '<div class="auth-msg">' + esc(authMsg) + '</div>' : "";
+  const emailField = '<div class="pick-lbl">Email</div><input type="email" class="auth-email" value="' + esc(authEmail) + '" placeholder="you@example.com" autocomplete="username" style="margin-bottom:12px;">';
+  let inner;
+  if (authMode === "forgot") {
+    inner = head("Reset password") + '<div class="start-sub" style="margin-bottom:14px;">Enter your email and we\u2019ll send a reset link. Open it on any device to choose a new password.</div>' + emailField + msg +
+      '<button class="btn-primary" data-action="auth-sendreset" style="margin-top:6px;">Send reset link</button>' +
+      '<button class="btn-ghost wide" data-action="auth-back" style="margin-top:8px;">Back to sign in</button>' +
+      '<div class="auth-note"><b>One-time setup</b> so the link comes back here: in Supabase go to <b>Authentication \u2192 URL Configuration \u2192 Redirect URLs</b>, tap <b>Add URL</b>, and paste:<code class="auth-code">' + esc(location.origin) + '/**</code></div>';
+  } else if (authMode === "newpw") {
+    inner = head("Set a new password") + '<div class="start-sub" style="margin-bottom:14px;">Choose a new password for <b>' + esc(session && session.user ? session.user.email : "your account") + '</b>.</div>' +
+      '<div class="pick-lbl">New password</div><input type="password" class="auth-pw" value="' + esc(authPw) + '" placeholder="at least 6 characters" autocomplete="new-password">' + msg +
+      '<button class="btn-primary" data-action="auth-savepw" style="margin-top:14px;">Save new password</button>';
+  } else {
+    inner = head("Sync account") + '<div class="start-sub" style="margin-bottom:14px;">Sign in with the same email on your phone and computer to keep them in sync.</div>' + emailField +
+      '<div class="pick-lbl">Password</div><input type="password" class="auth-pw" value="' + esc(authPw) + '" placeholder="at least 6 characters" autocomplete="current-password">' +
+      '<button type="button" class="auth-link" data-action="auth-forgot">Forgot password?</button>' + msg +
+      '<button class="btn-primary" data-action="auth-signin" style="margin-top:12px;">Sign in</button>' +
+      '<button class="btn-ghost wide" data-action="auth-signup" style="margin-top:8px;">Create account</button>';
+  }
   box.innerHTML = '<div class="pick-panel">' + inner + '</div>';
+}
+async function authSendReset() {
+  if (!sb) return;
+  const email = authEmail.trim(); if (!email) { authMsg = "Enter your email first."; renderAuth(); return; }
+  authMsg = "Sending\u2026"; renderAuth();
+  try { const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: appURL() }); authMsg = r.error ? r.error.message : "Sent! Check your email (and spam) for the reset link, then tap it."; }
+  catch (e) { authMsg = "Something went wrong. Check your connection."; }
+  renderAuth();
+}
+async function authSavePw() {
+  if (!sb) return;
+  if (authPw.length < 6) { authMsg = "Use at least 6 characters."; renderAuth(); return; }
+  authMsg = "Saving\u2026"; renderAuth();
+  try {
+    const r = await sb.auth.updateUser({ password: authPw });
+    if (r.error) { authMsg = r.error.message; renderAuth(); return; }
+    authPw = ""; authMode = "signin";
+    try { await sb.auth.signOut(); } catch (e) {}
+    session = null; pwRecovery = false;   // keep the no-sync guard up until we're fully signed out
+    try { history.replaceState(null, "", appURL()); } catch (e) {}
+    authMsg = "Password updated \u2713 Now sign in with it \u2014 start on the device that has your latest workouts.";
+    renderAuth(); updateSyncUI();
+  } catch (e) { authMsg = "Something went wrong. Check your connection."; renderAuth(); }
+}
+function closeAuthSheet() {
+  if (authMode === "newpw" && pwRecovery) { authMode = "signin"; authOpen = false; renderAuth(); authSignOut().then(function () { pwRecovery = false; }); return; }
+  authOpen = false; authMode = "signin"; renderAuth();
 }
 async function authSignIn() {
   if (!sb) return;
@@ -2366,12 +2416,16 @@ async function authSignUp() {
 }
 async function authSignOut() { if (sb) { try { await sb.auth.signOut(); } catch (e) {} } session = null; updateSyncUI(); }
 function onAuthClick(e) {
-  if (e.target.id === "authsheet") { authOpen = false; renderAuth(); return; }
+  if (e.target.id === "authsheet") { closeAuthSheet(); return; }
   const btn = e.target.closest("[data-action]"); if (!btn) return;
   const a = btn.dataset.action;
-  if (a === "auth-close") { authOpen = false; renderAuth(); }
+  if (a === "auth-close") closeAuthSheet();
   else if (a === "auth-signin") authSignIn();
   else if (a === "auth-signup") authSignUp();
+  else if (a === "auth-forgot") { authMode = "forgot"; authMsg = ""; renderAuth(); }
+  else if (a === "auth-back") { authMode = "signin"; authMsg = ""; renderAuth(); }
+  else if (a === "auth-sendreset") authSendReset();
+  else if (a === "auth-savepw") authSavePw();
 }
 function onAuthInput(e) {
   const t = e.target;
