@@ -382,7 +382,7 @@
     <datalist id="ex-list"></datalist>
 
     <!-- ============ LOG ============ -->
-    <section class="page" id="page-log">
+    <section class="page" id="page-strength">
       <section class="section" id="start-section">
         <div id="start-prompt"></div>
       </section>
@@ -416,22 +416,19 @@
         <button class="btn-primary" id="finish-workout-btn" style="margin-top:16px;">Finish workout</button>
       </section>
       <section class="section">
+        <p class="eyebrow">Strength workouts</p>
+        <div id="strength-lib"></div>
+      </section>
+      <section class="section">
         <p class="eyebrow">Past workouts</p>
         <div id="history-content"></div>
       </section>
     </section>
 
-    <!-- ============ PLAN ============ -->
-    <section class="page" id="page-plan">
-      <p class="eyebrow">Edit workouts</p>
-      <div id="plan-content"></div>
-    </section>
-
-    <!-- ============ PROGRESS ============ -->
-    <section class="page" id="page-progress">
-      <p class="eyebrow">Progress</p>
-      <div class="chart-head"><select class="chart-select" id="chart-select"></select><span class="chart-latest" id="chart-latest"></span></div>
-      <div class="chart-box"><div id="chart-svg"></div><div class="empty small" id="chart-empty" style="display:none; border:0; background:transparent; padding:20px 8px;">Log some data to see your progress here.</div></div>
+    <!-- ============ FRISBEE ============ -->
+    <section class="page" id="page-frisbee">
+      <p class="eyebrow">Frisbee workouts</p>
+      <div id="frisbee-lib"></div>
     </section>
 
     <!-- ============ BODY ============ -->
@@ -458,6 +455,9 @@
         </div>
         <div class="caveat" id="bmi-caveat" style="display:none;">BMI ignores muscle — if you lift, it can read high even when you're lean. Treat it as a rough reference, not a verdict.</div>
       </div>
+      <p class="eyebrow" style="margin-top:22px;">Progress</p>
+      <div class="chart-head"><select class="chart-select" id="chart-select"></select><span class="chart-latest" id="chart-latest"></span></div>
+      <div class="chart-box"><div id="chart-svg"></div><div class="empty small" id="chart-empty" style="display:none; border:0; background:transparent; padding:20px 8px;">Log some data to see your progress here.</div></div>
     </section>
 
     <section class="page" id="page-week">
@@ -477,16 +477,15 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v4.4</div>
+      <div id="version">v4.5</div>
     </footer>
   </div>
 
   <nav class="tabbar"><div class="tabbar-inner">
     <button class="tab" data-tab="week"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18"/><path d="M8 2v4"/><path d="M16 2v4"/></svg><span>Week</span></button>
+    <button class="tab" data-tab="strength"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="1.5" y="9" width="3" height="6" rx="1"/><rect x="4.5" y="10.5" width="2" height="3"/><rect x="6.5" y="11" width="11" height="2" rx="1"/><rect x="17.5" y="10.5" width="2" height="3"/><rect x="19.5" y="9" width="3" height="6" rx="1"/></svg><span>Strength</span></button>
     <button class="tab" data-tab="run"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15.5" cy="5" r="1.8"/><path d="M4 21l3.5-5 2.5-2-1-5"/><path d="M9 9l4.5 1.5 2.5-2.5"/><path d="M13.5 10.5l1 4 3.5 2.5"/><path d="M4.5 13.5l3-1.5"/></svg><span>Run</span></button>
-    <button class="tab" data-tab="log"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><rect x="1.5" y="9" width="3" height="6" rx="1"/><rect x="4.5" y="10.5" width="2" height="3"/><rect x="6.5" y="11" width="11" height="2" rx="1"/><rect x="17.5" y="10.5" width="2" height="3"/><rect x="19.5" y="9" width="3" height="6" rx="1"/></svg><span>Log</span></button>
-    <button class="tab" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5"/><path d="M9 11h6"/><path d="M9 15h4"/></svg><span>Plan</span></button>
-    <button class="tab" data-tab="progress"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11"/><path d="M12 20V4"/><path d="M19 20v-6"/></svg><span>Progress</span></button>
+    <button class="tab" data-tab="frisbee"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="5.2"/><path d="M5 12c0 2 3.1 3.4 7 3.4s7-1.4 7-3.4"/></svg><span>Frisbee</span></button>
     <button class="tab" data-tab="body"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg><span>Body</span></button>
   </div></nav>
 
@@ -726,7 +725,7 @@ const runPlanOpen = new Set();
 let recipeName = "", recipeIngredients = [], recipeServingsStr = "1";
 let riName = "", riCal = "", riP = "", riC = "", riF = "", riScoopsStr = "1";
 const planExpanded = new Set();
-const WCATS = [["strength", "Strength"], ["frisbee", "Frisbee"], ["marathon", "Marathon"]];
+const WCATS = [["strength", "Strength"], ["frisbee", "Frisbee"]];
 function wcatLabel(k) { const f = WCATS.find(c => c[0] === k); return f ? f[1] : "Strength"; }
 let planCatFilter = "strength";
 let flowOpen = false, flowWid = null, flowIds = [], flowIdx = 0, flowWeightStr = "", flowRepsStr = "", flowUnit = "lb";
@@ -974,26 +973,22 @@ function splitListHTML() {
   const presets = Object.keys(SPLITS).map(n => '<button class="chip-btn" data-action="split-preset" data-split="' + esc(n) + '">' + esc(n) + '</button>').join("") + '<button class="chip-btn" data-action="new-split">Empty</button>';
   return '<div class="card pad"><div class="week-title">My splits</div>' + rows + '<div class="pick-lbl" style="margin-top:14px;">New split</div><div class="chips">' + presets + '</div></div>';
 }
-function renderPlan() {
-  const box = $("plan-content");
-  if (plans.length === 0) {
-    box.innerHTML = '<div class="card pad"><div class="start-title">Create a split</div><div class="start-sub">Pick a template to scaffold a sample week, or start from scratch. You can save more than one split and switch between them anytime.</div><div class="chips">' +
-      Object.keys(SPLITS).map(n => '<button class="chip-btn" data-action="split-preset" data-split="' + esc(n) + '">' + esc(n) + '</button>').join("") +
-      '</div><button class="btn-ghost wide" data-action="new-split" style="margin-top:14px;">Start from scratch</button></div>';
-    return;
-  }
-  let html = splitListHTML();
-  const ap = activePlan();
-  if (ap) {
-    html += '<p class="eyebrow" style="margin-top:24px;">' + esc(ap.name) + ' \u2014 your week</p>' + weeklyPlanHTML();
-    const areaChips = WCATS.map(c => '<button class="chip-btn' + (planCatFilter === c[0] ? " on" : "") + '" data-action="plan-cat" data-cat="' + c[0] + '">' + c[1] + '</button>').join("");
-    html += '<p class="eyebrow" style="margin-top:24px;">Workout library</p><div class="chips" style="margin-bottom:14px;">' + areaChips + '</div>';
-    const inCat = ap.days.filter(d => (d.cat || "strength") === planCatFilter);
-    html += inCat.length ? inCat.map(planDayHTML).join("") : '<div class="empty small">No ' + wcatLabel(planCatFilter).toLowerCase() + ' workouts yet. Add one below.</div>';
-    html += '<button class="btn-ghost wide" data-action="add-day">+ Add ' + wcatLabel(planCatFilter).toLowerCase() + ' workout</button>';
-  }
-  box.innerHTML = html;
+function createSplitHTML() {
+  return '<div class="card pad"><div class="start-title">Create a split</div><div class="start-sub">Pick a template to scaffold a sample week, or start from scratch. You can save more than one split and switch between them anytime.</div><div class="chips">' +
+    Object.keys(SPLITS).map(n => '<button class="chip-btn" data-action="split-preset" data-split="' + esc(n) + '">' + esc(n) + '</button>').join("") +
+    '</div><button class="btn-ghost wide" data-action="new-split" style="margin-top:14px;">Start from scratch</button></div>';
 }
+function renderLib(cat, boxId) {
+  const box = $(boxId); if (!box) return;
+  const ap = activePlan();
+  if (!ap) { box.innerHTML = '<div class="empty small">Set up a split on the Week tab first, then build ' + wcatLabel(cat).toLowerCase() + ' workouts here.</div>'; return; }
+  const inCat = ap.days.filter(d => (d.cat || "strength") === cat);
+  box.innerHTML = (inCat.length ? inCat.map(planDayHTML).join("") : '<div class="empty small">No ' + wcatLabel(cat).toLowerCase() + ' workouts yet. Add one below.</div>') +
+    '<button class="btn-ghost wide" data-action="add-day" data-cat="' + cat + '">+ Add ' + wcatLabel(cat).toLowerCase() + ' workout</button>';
+}
+function renderStrengthLib() { renderLib("strength", "strength-lib"); }
+function renderFrisbeeLib() { renderLib("frisbee", "frisbee-lib"); }
+function renderPlan() { renderStrengthLib(); renderFrisbeeLib(); renderWeek(); }
 
 /* ---- render ---- */
 function renderStats() {
@@ -1060,14 +1055,23 @@ function renderChart() {
   if (series.length > 1) { const diff = round1(last - series[0].value); if (diff !== 0) txt += "  \u00b7  " + (diff > 0 ? "+" : "\u2212") + Math.abs(diff) + " " + u + " since " + fmtShort(series[0].date); }
   latest.textContent = txt;
 }
-function renderWeek() { $("week-content").innerHTML = todayCardHTML() + weekCombinedHTML(); }
-function renderAll() { renderStats(); renderTop(); renderCards(); renderHistory(); renderPlan(); renderBody(); renderChartSelect(); renderChart(); renderRun(); renderWeek(); }
+function renderWeek() {
+  let h = todayCardHTML() + weekCombinedHTML();
+  if (plans.length === 0) { h += createSplitHTML(); }
+  else {
+    h += splitListHTML();
+    const ap = activePlan();
+    if (ap) h += '<p class="eyebrow" style="margin-top:24px;">' + esc(ap.name) + ' \u2014 your week</p>' + weeklyPlanHTML();
+  }
+  $("week-content").innerHTML = h;
+}
+function renderAll() { renderStats(); renderTop(); renderCards(); renderHistory(); renderStrengthLib(); renderFrisbeeLib(); renderBody(); renderChartSelect(); renderChart(); renderRun(); renderWeek(); }
 
 function setTab(t) {
   activeTab = t;
-  ["week", "log", "plan", "progress", "body", "run"].forEach(p => { $("page-" + p).style.display = (p === t) ? "block" : "none"; });
+  ["week", "strength", "run", "frisbee", "body"].forEach(p => { $("page-" + p).style.display = (p === t) ? "block" : "none"; });
   document.querySelectorAll(".tabbar .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  const subs = { week: "Your whole week at a glance", log: "Strength \u00b7 log & past workouts", history: "Your logged workouts", plan: "Build workouts \u00b7 strength, frisbee, marathon", progress: "See your progress over time", body: "BMI and daily protein target", food: "Log meals against your targets", run: "Marathon \u00b7 miles, pace & plan" };
+  const subs = { week: "Plan & see your whole week", strength: "Strength \u00b7 build, log & history", run: "Marathon \u00b7 miles, pace & plan", frisbee: "Frisbee \u00b7 team workouts", body: "Body, protein & progress" };
   $("brand-sub").textContent = subs[t] || "";
   renderAll();
   window.scrollTo({ top: 0, behavior: "auto" });
@@ -1244,7 +1248,7 @@ function onCardAction(e) {
   else if (a === "plan-cat") { planCatFilter = btn.dataset.cat; renderPlan(); }
   else if (a === "activate-split") activateSplit(btn.dataset.pid);
   else if (a === "del-split") delSplit(btn.dataset.pid);
-  else if (a === "add-day") addDay();
+  else if (a === "add-day") { if (btn.dataset.cat) planCatFilter = btn.dataset.cat; addDay(); }
   else if (a === "del-day") delDay(did);
   else if (a === "open-picker") openPicker(did);
   else if (a === "del-plan-ex") delPlanEx(did, btn.dataset.eid);
@@ -1260,7 +1264,7 @@ function onPlanChange(e) {
   const ab = e.target.closest(".pd-abbr"); if (ab) { const d = plan.days.find(x => x.id === ab.dataset.did); if (d) { d.abbr = ab.value; savePlan(); renderAll(); } return; }
   const de = e.target.closest(".pd-desc"); if (de) { const d = plan.days.find(x => x.id === de.dataset.did); if (d) { d.desc = de.value; savePlan(); renderAll(); } return; }
   const sel = e.target.closest(".week-sel");
-  if (sel) { const i = +sel.dataset.dow; plan.schedule[i] = sel.value || null; savePlan(); return; }
+  if (sel) { const i = +sel.dataset.dow; plan.schedule[i] = sel.value || null; savePlan(); renderWeek(); return; }
   const sp = e.target.closest('[data-action="rename-split"]');
   if (sp) { renameSplit(sp.dataset.pid, sp.value); return; }
   const el = e.target.closest('[data-action="rename-day"]'); if (el) renameDay(el.dataset.did, el.value);
@@ -2158,18 +2162,15 @@ $("add-form").addEventListener("submit", addEntry);
 $("ex-name").addEventListener("input", updateHint);
 $("unit-toggle").addEventListener("click", (e) => { const b = e.target.closest("button[data-unit]"); if (!b) return; exUnit = b.dataset.unit; document.querySelectorAll("#unit-toggle button").forEach(x => x.classList.toggle("on", x === b)); });
 $("add-fail").addEventListener("click", () => { addFail = !addFail; $("add-fail").classList.toggle("on", addFail); $("ex-reps").disabled = addFail; $("ex-reps").placeholder = addFail ? "failure" : "8"; if (addFail) $("ex-reps").value = ""; });
-$("today-workout").addEventListener("click", onCardAction);
-$("start-prompt").addEventListener("click", onCardAction);
-$("history-content").addEventListener("click", onCardAction);
-$("plan-content").addEventListener("click", onCardAction);
-$("plan-content").addEventListener("change", onPlanChange);
+document.body.addEventListener("click", onCardAction);
+document.body.addEventListener("change", onPlanChange);
+document.body.addEventListener("touchstart", onTouchStart, { passive: false });
+document.body.addEventListener("touchmove", onTouchMove, { passive: false });
+document.body.addEventListener("touchend", onTouchEnd);
+document.body.addEventListener("touchcancel", onTouchEnd);
+document.body.addEventListener("mousedown", onMouseDown);
 $("picker").addEventListener("click", onPickerClick);
 $("picker").addEventListener("input", onPickerInput);
-$("plan-content").addEventListener("touchstart", onTouchStart, { passive: false });
-$("plan-content").addEventListener("touchmove", onTouchMove, { passive: false });
-$("plan-content").addEventListener("touchend", onTouchEnd);
-$("plan-content").addEventListener("touchcancel", onTouchEnd);
-$("plan-content").addEventListener("mousedown", onMouseDown);
 $("editor").addEventListener("click", onEditorClick);
 $("editor").addEventListener("input", onEditorInput);
 $("cardio").addEventListener("click", onCardioClick);
@@ -2181,8 +2182,8 @@ $("logflow").addEventListener("input", onFlowInput);
 $("foodsheet").addEventListener("click", onFoodClick);
 $("foodsheet").addEventListener("input", onFoodInput);
 $("foodsheet").addEventListener("change", onFoodChange);
-$("run-content").addEventListener("click", onRunClick);
-$("run-content").addEventListener("change", onRunChange);
+document.body.addEventListener("click", onRunClick);
+document.body.addEventListener("change", onRunChange);
 
 document.querySelector(".tabbar").addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); });
 
