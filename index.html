@@ -345,6 +345,24 @@
   .pd-caret { transition: transform 0.15s ease; }
   .pd-caret.open { transform: rotate(180deg); }
   .plan-collapsed-sum { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lib-card { padding: 0; overflow: hidden; }
+  .lib-row { display: flex; align-items: center; gap: 12px; padding: 14px 15px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .lib-row:active { background: var(--surface-2); }
+  .lib-main { flex: 1; min-width: 0; }
+  .lib-name { font-size: 16px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lib-sum { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .lib-card .pd-caret { color: var(--dim); display: inline-flex; flex-shrink: 0; }
+  .lib-card.open .lib-row { border-bottom: 1px solid var(--line); }
+  .lib-body { padding: 14px 15px 12px; }
+  .lib-name-in { flex: none !important; width: 100%; font-weight: 700 !important; font-size: 16px !important; }
+  .lib-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .lib-add { margin-bottom: 12px; }
+  .lib-count { font-size: 12px; color: var(--dim); margin: 0 2px 8px; }
+  .split-compact { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .split-cur-wrap { min-width: 0; }
+  .split-cur { font-size: 16px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .split-more { font-size: 12px; font-weight: 600; color: var(--dim); }
+  .split-headrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
   .flow-name { font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -0.01em; margin-top: 4px; }
   .flow-target { font-size: 13px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
   .flow-last { font-size: 13px; color: var(--muted); margin-top: 8px; }
@@ -492,7 +510,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v4.6</div>
+      <div id="version">v4.8</div>
     </footer>
   </div>
 
@@ -743,6 +761,7 @@ const planExpanded = new Set();
 const WCATS = [["strength", "Strength"], ["frisbee", "Frisbee"]];
 function wcatLabel(k) { const f = WCATS.find(c => c[0] === k); return f ? f[1] : "Strength"; }
 let planCatFilter = "strength";
+let splitsOpen = false;
 let flowOpen = false, flowWid = null, flowIds = [], flowIdx = 0, flowWeightStr = "", flowRepsStr = "", flowUnit = "lb";
 let flowCMinStr = "", flowCDistStr = "", flowCUnit = "mi", flowCCalStr = "", flowCHrStr = "";
 const expandedSet = new Set();
@@ -954,10 +973,10 @@ function planExHTML(d, pe) {
   }
   return '<div class="plan-ex" data-eid="' + pe.id + '" data-did="' + d.id + '"><span class="drag-handle" data-handle aria-label="Drag to reorder">' + SVG.grip + '</span>' + exTitleHTML(pe) + '<span class="plan-ex-scheme">' + pe.sets + ' \u00d7 ' + repText(pe) + '</span><button class="icon-btn" data-action="pe-edit" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Edit">' + SVG.pencil + '</button><button class="icon-btn danger" data-action="del-plan-ex" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Remove">' + SVG.trash + '</button></div>';
 }
-function workoutShort(d) { return (d && d.abbr && String(d.abbr).trim()) ? String(d.abbr).trim() : (d ? d.name : ""); }
+function workoutShort(d) { return d ? d.name : ""; }
 function planDayHTML(d) {
-  const collapsed = !planExpanded.has(d.id);
-  const rows = d.exercises.length ? d.exercises.map(pe => planExHTML(d, pe)).join("") : '<div class="empty small">No exercises yet. (A workout can just be a label + description \u2014 exercises are optional.)</div>';
+  const open = planExpanded.has(d.id);
+  const rows = d.exercises.length ? d.exercises.map(pe => planExHTML(d, pe)).join("") : '<div class="empty small">None yet \u2014 a description is enough for team workouts.</div>';
   let rLow = 0, rHigh = 0, tSets = 0, cMin = 0;
   d.exercises.forEach(pe => { if (pe.kind === "cardio") { cMin += (pe.minutes || 0); return; } tSets += (pe.sets || 0); if (pe.toFailure) return; const hi = pe.repMax || pe.reps; rLow += (pe.sets || 0) * pe.reps; rHigh += (pe.sets || 0) * hi; });
   const repsStr = rHigh > rLow ? (rLow + "-" + rHigh) : ("" + rLow);
@@ -965,20 +984,20 @@ function planDayHTML(d) {
   if (d.exercises.some(pe => pe.kind !== "cardio")) { let s = tSets + " sets"; if (rHigh > 0) s += " \u00b7 " + repsStr + " reps"; vParts.push(s); }
   if (cMin > 0) vParts.push(cMin + " min");
   const volumeStr = vParts.join(" \u00b7 ");
-  const caret = '<button class="icon-btn pd-caret' + (collapsed ? "" : " open") + '" data-action="pd-toggle" data-did="' + d.id + '" aria-label="Expand or collapse">' + SVG.caret + '</button>';
-  const head = '<div class="plan-day-head">' + caret + '<input type="text" class="plan-day-name" data-action="rename-day" data-did="' + d.id + '" value="' + esc(d.name) + '"><button class="icon-btn danger" data-action="del-day" data-did="' + d.id + '" aria-label="Delete workout">' + SVG.trash + '</button></div>';
-  if (collapsed) {
-    const cnt = d.exercises.length;
-    const sum = d.desc && d.desc.trim() ? esc(d.desc.trim()) : (cnt + (cnt === 1 ? " exercise" : " exercises") + (cnt ? " \u00b7 " + volumeStr : ""));
-    const abbrTag = (d.abbr && d.abbr.trim()) ? '<span class="wk-abbr">' + esc(d.abbr.trim()) + '</span>' : "";
-    return '<div class="wk-card">' + head + '<div class="plan-collapsed-sum">' + abbrTag + sum + '</div></div>';
-  }
-  const catOpts = WCATS.map(c => '<option value="' + c[0] + '"' + ((d.cat || "strength") === c[0] ? " selected" : "") + '>' + c[1] + '</option>').join("");
-  const meta = '<div class="plan-meta"><div class="pd-field"><div class="pick-lbl">Area</div><select class="date-in pd-cat" data-did="' + d.id + '">' + catOpts + '</select></div>' +
-    '<div class="pd-field"><div class="pick-lbl">Short label <span class="opt">(opt)</span></div><input type="text" class="pd-abbr" data-did="' + d.id + '" value="' + esc(d.abbr || "") + '" placeholder="e.g. AE 1"></div>' +
-    '<div class="pd-field"><div class="pick-lbl">What it is <span class="opt">(opt)</span></div><input type="text" class="pd-desc" data-did="' + d.id + '" value="' + esc(d.desc || "") + '" placeholder="e.g. 3 x 4 min on / 4 min off"></div></div>';
-  const total = d.exercises.length ? '<div class="wk-total">Total \u00b7 ' + volumeStr + '</div>' : "";
-  return '<div class="wk-card">' + head + meta + '<div class="plan-ex-list" data-did="' + d.id + '">' + rows + '</div>' + total + '<button class="btn-ghost wide" data-action="open-picker" data-did="' + d.id + '" style="margin-top:10px;">+ Add exercise</button></div>';
+  const cnt = d.exercises.length;
+  const sumTxt = d.desc && d.desc.trim() ? esc(d.desc.trim()) : (cnt ? (cnt + (cnt === 1 ? " exercise" : " exercises") + (volumeStr ? " \u00b7 " + volumeStr : "")) : "Tap to add details");
+  const row = '<div class="lib-row" data-action="pd-toggle" data-did="' + d.id + '"><div class="lib-main"><div class="lib-name">' + esc(d.name) + '</div><div class="lib-sum">' + sumTxt + '</div></div><span class="pd-caret' + (open ? " open" : "") + '">' + SVG.caret + '</span></div>';
+  if (!open) return '<div class="wk-card lib-card">' + row + '</div>';
+  const total = cnt ? '<div class="wk-total">Total \u00b7 ' + volumeStr + '</div>' : "";
+  const body = '<div class="lib-body">' +
+    '<div class="pd-field"><div class="pick-lbl">Name</div><input type="text" class="plan-day-name lib-name-in" data-action="rename-day" data-did="' + d.id + '" value="' + esc(d.name) + '"></div>' +
+    '<div class="pd-field"><div class="pick-lbl">Description <span class="opt">(opt)</span></div><input type="text" class="pd-desc" data-did="' + d.id + '" value="' + esc(d.desc || "") + '" placeholder="e.g. 3 x 4 min on / 4 min off"></div>' +
+    '<div class="pick-lbl" style="margin-top:4px;">Exercises <span class="opt">(opt)</span></div>' +
+    '<div class="plan-ex-list" data-did="' + d.id + '">' + rows + '</div>' + total +
+    '<button class="btn-ghost wide" data-action="open-picker" data-did="' + d.id + '" style="margin-top:8px;">+ Add exercise</button>' +
+    '<div class="lib-actions"><button class="link-btn" data-action="dup-day" data-did="' + d.id + '">Duplicate</button><button class="link-btn danger" data-action="del-day" data-did="' + d.id + '">' + SVG.trash + ' Delete</button></div>' +
+    '</div>';
+  return '<div class="wk-card lib-card open">' + row + body + '</div>';
 }
 function weeklyPlanHTML() {
   const rows = DOW.map(function (dn, i) {
@@ -986,20 +1005,24 @@ function weeklyPlanHTML() {
     WCATS.forEach(function (c) {
       const inCat = plan.days.filter(d => (d.cat || "strength") === c[0]);
       if (!inCat.length) return;
-      opts += '<optgroup label="' + c[1] + '">' + inCat.map(function (d) { const lbl = (d.abbr && d.abbr.trim()) ? (d.abbr.trim() + " \u2014 " + d.name) : d.name; return '<option value="' + d.id + '"' + (plan.schedule[i] === d.id ? " selected" : "") + '>' + esc(lbl) + '</option>'; }).join("") + '</optgroup>';
+      opts += '<optgroup label="' + c[1] + '">' + inCat.map(function (d) { const lbl = d.name; return '<option value="' + d.id + '"' + (plan.schedule[i] === d.id ? " selected" : "") + '>' + esc(lbl) + '</option>'; }).join("") + '</optgroup>';
     });
     return '<div class="week-row"><span class="week-dow">' + dn + '</span><select class="week-sel" data-dow="' + i + '">' + opts + '</select></div>';
   }).join("");
   return '<div class="card pad week-card"><div class="week-title">Your week</div>' + rows + '</div>';
 }
 function splitListHTML() {
+  if (!splitsOpen) {
+    const ap = activePlan();
+    return '<div class="card pad split-compact"><div class="split-cur-wrap"><div class="week-title" style="margin-bottom:2px;">Active split</div><div class="split-cur">' + (ap ? esc(ap.name) : "None") + (plans.length > 1 ? ' <span class="split-more">+' + (plans.length - 1) + ' more</span>' : '') + '</div></div><button class="btn-mini gray" data-action="splits-toggle">Manage</button></div>';
+  }
   const rows = plans.map(function (p) {
     const isActive = p.id === activePlanId;
     const right = isActive ? '<span class="split-active">Active</span>' : '<button class="btn-mini gray" data-action="activate-split" data-pid="' + p.id + '">Activate</button>';
     return '<div class="split-row"><input type="text" class="split-name" data-action="rename-split" data-pid="' + p.id + '" value="' + esc(p.name) + '">' + right + '<button class="icon-btn danger" data-action="del-split" data-pid="' + p.id + '" aria-label="Delete split">' + SVG.trash + '</button></div>';
   }).join("");
   const presets = Object.keys(SPLITS).map(n => '<button class="chip-btn" data-action="split-preset" data-split="' + esc(n) + '">' + esc(n) + '</button>').join("") + '<button class="chip-btn" data-action="new-split">Empty</button>';
-  return '<div class="card pad"><div class="week-title">My splits</div>' + rows + '<div class="pick-lbl" style="margin-top:14px;">New split</div><div class="chips">' + presets + '</div></div>';
+  return '<div class="card pad"><div class="split-headrow"><div class="week-title" style="margin-bottom:0;">My splits</div><button class="btn-mini gray" data-action="splits-toggle">Done</button></div>' + rows + '<div class="pick-lbl" style="margin-top:14px;">New split</div><div class="chips">' + presets + '</div></div>';
 }
 function createSplitHTML() {
   return '<div class="card pad"><div class="start-title">Create a split</div><div class="start-sub">Pick a template to scaffold a sample week, or start from scratch. You can save more than one split and switch between them anytime.</div><div class="chips">' +
@@ -1011,8 +1034,8 @@ function renderLib(cat, boxId) {
   const ap = activePlan();
   if (!ap) { box.innerHTML = '<div class="empty small">Set up a split on the Week tab first, then build ' + wcatLabel(cat).toLowerCase() + ' workouts here.</div>'; return; }
   const inCat = ap.days.filter(d => (d.cat || "strength") === cat);
-  box.innerHTML = (inCat.length ? inCat.map(planDayHTML).join("") : '<div class="empty small">No ' + wcatLabel(cat).toLowerCase() + ' workouts yet. Add one below.</div>') +
-    '<button class="btn-ghost wide" data-action="add-day" data-cat="' + cat + '">+ Add ' + wcatLabel(cat).toLowerCase() + ' workout</button>';
+  box.innerHTML = '<button class="btn-primary lib-add" data-action="add-day" data-cat="' + cat + '">+ New ' + wcatLabel(cat).toLowerCase() + ' workout</button>' +
+    (inCat.length ? '<div class="lib-count">' + inCat.length + (inCat.length === 1 ? " workout" : " workouts") + ' \u00b7 tap one to edit</div>' + inCat.map(planDayHTML).join("") : '<div class="empty small">No ' + wcatLabel(cat).toLowerCase() + ' workouts yet \u2014 tap the button above to make your first.</div>');
 }
 function renderStrengthLib() { renderLib("strength", "strength-lib"); }
 function renderFrisbeeLib() { renderLib("frisbee", "frisbee-lib"); }
@@ -1188,7 +1211,18 @@ function newSplit() {
 function activateSplit(pid) { const p = plans.find(x => x.id === pid); if (!p) return; activePlanId = pid; plan = p; savePlan(); renderAll(); window.scrollTo({ top: 0, behavior: "auto" }); }
 function delSplit(pid) { const p = plans.find(x => x.id === pid); if (!p) return; if (!confirm('Delete the "' + p.name + '" split? Your logged workouts are not affected.')) return; plans = plans.filter(x => x.id !== pid); if (activePlanId === pid) activePlanId = plans[0] ? plans[0].id : null; plan = activePlan() || { id: null, name: "", days: [], schedule: [null, null, null, null, null, null, null] }; savePlan(); renderAll(); }
 function renameSplit(pid, value) { const p = plans.find(x => x.id === pid); if (p) { p.name = value.trim() || "Split"; savePlan(); } }
-function addDay() { if (!plan || !plan.id) return; plan.days.push({ id: uid(), name: "New workout", exercises: [], cat: planCatFilter }); savePlan(); renderPlan(); const inputs = document.querySelectorAll(".plan-day-name"); const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.select(); } }
+function focusWorkoutName(id) { setTimeout(function () { const el = document.querySelector('.plan-day-name[data-did="' + id + '"]'); if (el) { el.focus(); el.select(); el.scrollIntoView({ block: "center", behavior: "smooth" }); } }, 0); }
+function addDay() { if (!plan || !plan.id) return; const nd = { id: uid(), name: "New workout", exercises: [], cat: planCatFilter }; plan.days.unshift(nd); planExpanded.clear(); planExpanded.add(nd.id); savePlan(); renderPlan(); focusWorkoutName(nd.id); }
+function dupDay(did) {
+  const i = plan.days.findIndex(x => x.id === did); if (i < 0) return;
+  const src = plan.days[i];
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = uid(); copy.name = src.name + " (copy)";
+  copy.exercises = (copy.exercises || []).map(e => Object.assign({}, e, { id: uid() }));
+  plan.days.splice(i + 1, 0, copy);
+  planExpanded.clear(); planExpanded.add(copy.id);
+  savePlan(); renderPlan(); focusWorkoutName(copy.id);
+}
 function delDay(did) { const d = plan.days.find(x => x.id === did); if (!d) return; if (!confirm('Delete "' + d.name + '"?')) return; plan.days = plan.days.filter(x => x.id !== did); if (Array.isArray(plan.schedule)) plan.schedule = plan.schedule.map(s => s === did ? null : s); savePlan(); renderPlan(); }
 function addPlanEx(did) {
   const d = plan.days.find(x => x.id === did); if (!d) return;
@@ -1259,7 +1293,9 @@ function onCardAction(e) {
   else if (a === "start") startWorkout(btn.dataset.type);
   else if (a === "start-blank") startWorkout(valOf(".start-custom"));
   else if (a === "log-plan") logWorkoutFromPlan(did);
-  else if (a === "pd-toggle") { if (planExpanded.has(did)) planExpanded.delete(did); else planExpanded.add(did); renderPlan(); }
+  else if (a === "pd-toggle") { if (planExpanded.has(did)) planExpanded.delete(did); else { planExpanded.clear(); planExpanded.add(did); } renderPlan(); }
+  else if (a === "dup-day") dupDay(did);
+  else if (a === "splits-toggle") { splitsOpen = !splitsOpen; renderWeek(); }
   else if (a === "edit-type") { openChooserId = (openChooserId === wid ? null : wid); refreshCards(); }
   else if (a === "set-type") setType(wid, btn.dataset.type);
   else if (a === "set-type-custom") setType(wid, valOf(".type-custom"));
