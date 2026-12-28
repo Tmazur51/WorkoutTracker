@@ -200,7 +200,7 @@
   #version { text-align: center; font-size: 11px; font-weight: 600; color: var(--dim); margin-top: 18px; font-variant-numeric: tabular-nums; }
 
   /* exercise picker */
-  #picker, #editor, #cardio, #logflow, #foodsheet, #authsheet, #daysheet { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: flex-end; justify-content: center; }
+  #picker, #editor, #cardio, #logflow, #foodsheet, #authsheet, #daysheet, #plansheet { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: flex-end; justify-content: center; }
   .sync-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
   .sync-row #sync-status b { color: var(--text); font-weight: 600; }
   .auth-msg { margin-top: 12px; font-size: 13px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
@@ -418,6 +418,17 @@
   /* --- practice & track --- */
   .sess-item { padding: 12px 0; }
   .sess-item + .sess-item { border-top: 1px solid var(--line); }
+  .race-actions { display: flex; gap: 16px; align-items: center; }
+  input.rwd-note { flex: 1; min-width: 0; min-height: 34px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--text); font-family: var(--font-ui); font-size: 13px; }
+  .wkc-runnote { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  textarea.pi-text, textarea.pi-prompt { width: 100%; box-sizing: border-box; min-height: 150px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text); font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.45; resize: vertical; }
+  textarea.pi-prompt { min-height: 180px; margin-top: 8px; }
+  .pi-sum { background: var(--surface-2); border: 1px solid var(--line); border-radius: 13px; padding: 12px 14px; }
+  .pi-line { font-size: 15px; color: var(--text); padding: 2px 0; }
+  .pi-weeks { font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .pi-first { display: flex; flex-direction: column; gap: 4px; }
+  .pi-day { display: flex; gap: 12px; font-size: 14px; color: var(--text); }
+  .pi-day b { width: 34px; flex-shrink: 0; color: var(--muted); font-weight: 700; }
   .sess-note { font-size: 13px; color: var(--muted); padding: 8px 0 2px; }
   .link-btn.inline { padding: 0; font-size: inherit; display: inline; text-decoration: underline; text-underline-offset: 3px; color: var(--text); }
   .sess-load { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
@@ -573,7 +584,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v5.5</div>
+      <div id="version">v5.6</div>
     </footer>
   </div>
 
@@ -592,6 +603,7 @@
   <div id="foodsheet"></div>
   <div id="authsheet"></div>
   <div id="daysheet"></div>
+  <div id="plansheet"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1266,8 +1278,9 @@ function schedIds(i) { const ap = activePlan(); if (!ap) return []; normalizeSch
 function dayWorkouts(i) { const ap = activePlan(); if (!ap) return []; return schedIds(i).map(id => ap.days.find(x => x.id === id)).filter(Boolean); }
 function workoutDays(did) { const out = []; for (let i = 0; i < 7; i++) if (schedIds(i).indexOf(did) >= 0) out.push(i); return out; }
 function toggleWorkoutDay(did, i) { const ap = activePlan(); if (!ap || i == null) return; normalizeSchedule(ap); const arr = ap.schedule[i]; const k = arr.indexOf(did); if (k >= 0) arr.splice(k, 1); else arr.push(did); savePlan(); }
-function normActs() { run.activities.forEach(a => { if (!Array.isArray(a.days)) a.days = (typeof a.dow === "number") ? [a.dow] : []; if (a.kind !== "practice" && a.kind !== "session") a.kind = /practice/i.test(a.name || "") ? "practice" : "session"; }); }
+function normActs() { if (!run.dayNotes || typeof run.dayNotes !== "object") run.dayNotes = {}; run.activities.forEach(a => { if (!Array.isArray(a.days)) a.days = (typeof a.dow === "number") ? [a.dow] : []; if (a.kind !== "practice" && a.kind !== "session") a.kind = /practice/i.test(a.name || "") ? "practice" : "session"; }); }
 function actKind(a) { return a.kind === "practice" ? "practice" : "session"; }
+function dayNote(mon, i) { const n = run.dayNotes && run.dayNotes[mon]; return (Array.isArray(n) && n[i]) ? String(n[i]) : ""; }
 function actDays(a) { return Array.isArray(a.days) ? a.days : ((typeof a.dow === "number") ? [a.dow] : []); }
 function toggleActDay(id, i) { const a = run.activities.find(x => x.id === id); if (!a || i == null) return; if (!Array.isArray(a.days)) a.days = actDays(a).slice(); const k = a.days.indexOf(i); if (k >= 0) a.days.splice(k, 1); else a.days.push(i); a.days.sort((x, y) => x - y); saveRun(); }
 function dowLong(i) { return ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i]; }
@@ -1282,6 +1295,103 @@ function logFrisbee(did) {
   const note = [(d.desc || "").trim(), exs].filter(Boolean).join(" \u00b7 ");
   workouts.push({ id: uid(), date: todayISO(), type: d.name, entries: [], done: true, cat: "frisbee", src: d.id, ts: Date.now(), note: note });
   save(); renderAll(); toast("Logged " + d.name + " \u2713");
+}
+const PLAN_PROMPT = "Please export my marathon training plan for my Onward app. Reply with ONLY one JSON code block, no other text, in exactly this format:\n\n{\n  \"onward_plan\": 1,\n  \"race_date\": \"YYYY-MM-DD\",\n  \"weeks\": [\n    {\n      \"week_of\": \"YYYY-MM-DD\",\n      \"days\": {\n        \"Mon\": { \"miles\": 6, \"note\": \"Long easy run\" },\n        \"Wed\": { \"miles\": 4, \"note\": \"Easy\" }\n      }\n    }\n  ]\n}\n\nRules:\n- One entry per week, from this week through race week.\n- week_of is that week's Monday.\n- Days are Mon, Tue, Wed, Thu, Fri, Sat, Sun. Only include days with a run.\n- miles is a number. note is a short label like Easy, Long run, Tempo 4 @ 7:30, or 6x800.\n- Leave out frisbee practices, track sessions, sprints, and lifting. My app tracks those separately.";
+let planImport = null;
+function parsePlanText(text) {
+  let s = String(text || "").trim();
+  if (!s) return { err: "Paste the plan first." };
+  s = s.replace(/```[a-zA-Z]*/g, "");
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if (a < 0 || b <= a) return { err: "Couldn\u2019t find a plan in that text. Copy the whole code block from your marathon chat and paste it here." };
+  let data; try { data = JSON.parse(s.slice(a, b + 1)); } catch (e) { return { err: "That plan looks cut off. Copy the whole code block again (use its Copy button) and paste it here." }; }
+  const weeksIn = Array.isArray(data.weeks) ? data.weeks : null;
+  if (!weeksIn || !weeksIn.length) return { err: "No weeks found in that plan." };
+  const KEYS = { mon: 0, monday: 0, tue: 1, tues: 1, tuesday: 1, wed: 2, wednesday: 2, thu: 3, thur: 3, thurs: 3, thursday: 3, fri: 4, friday: 4, sat: 5, saturday: 5, sun: 6, sunday: 6 };
+  const isoOk = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + "T00:00:00").getTime());
+  const weeks = {}; let bad = 0;
+  weeksIn.forEach(wk => {
+    const wo = wk && (wk.week_of || wk.weekOf || wk.week_start);
+    if (!isoOk(wo)) { bad++; return; }
+    let wkStart = wo; const wd = new Date(wo + "T00:00:00"); if (wd.getDay() === 0) { wd.setDate(wd.getDate() + 1); wkStart = wd.getFullYear() + "-" + String(wd.getMonth() + 1).padStart(2, "0") + "-" + String(wd.getDate()).padStart(2, "0"); }   // a Sunday "week of" means the week starting the next day
+    const mon = mondayISO(wkStart), miles = [null, null, null, null, null, null, null], notes = [null, null, null, null, null, null, null];
+    const put = (i, v) => {
+      if (i == null || i < 0 || i > 6) return; let mi = null, note = null;
+      if (typeof v === "number") mi = v;
+      else if (typeof v === "string") { const n = parseFloat(v); if (Number.isFinite(n)) mi = n; else note = v; }
+      else if (v && typeof v === "object") { const n = parseFloat(v.miles != null ? v.miles : v.mi); if (Number.isFinite(n)) mi = n; const t = v.note || v.type || v.workout; if (t) note = String(t); }
+      miles[i] = (mi != null && mi > 0) ? round1(mi) : null; notes[i] = note ? note.trim().slice(0, 60) || null : null;
+    };
+    const days = wk.days || {};
+    if (Array.isArray(days)) days.forEach((v, i) => put(i, v)); else Object.keys(days).forEach(k => put(KEYS[String(k).trim().toLowerCase()], days[k]));
+    weeks[mon] = { miles: miles, notes: notes };
+  });
+  const mons = Object.keys(weeks).sort();
+  if (!mons.length) return { err: "None of the weeks had a date in the form YYYY-MM-DD." };
+  const rd = data.race_date || data.raceDate;
+  return { weeks: weeks, mons: mons, race: isoOk(rd) ? rd : null, bad: bad };
+}
+function applyPlanImport(p) {
+  p.mons.forEach(m => {
+    const w = p.weeks[m];
+    if (w.miles.some(x => x != null)) run.dayPlan[m] = w.miles.slice(); else delete run.dayPlan[m];
+    if (w.notes.some(Boolean)) run.dayNotes[m] = w.notes.slice(); else delete run.dayNotes[m];
+  });
+  if (p.race) run.raceDate = p.race;
+  saveRun(); renderAll();
+}
+function openPlanImport(text) {
+  planImport = { step: "paste", text: text || "", res: null, promptOpen: false };
+  if (text) { planImport.res = parsePlanText(text); if (!planImport.res.err) planImport.step = "preview"; }
+  renderPlanSheet();
+}
+function renderPlanSheet() {
+  const box = $("plansheet"); if (!box) return;
+  if (!planImport) { box.style.display = "none"; box.innerHTML = ""; return; }
+  box.style.display = "flex";
+  let h = '<div class="pick-head"><span style="width:34px"></span><div class="pick-title">Import plan</div><button class="icon-btn" data-action="pi-close" aria-label="Close">' + SVG.close + '</button></div>';
+  const p = planImport.res;
+  if (planImport.step === "preview" && p && !p.err) {
+    const totals = p.mons.map(m => round1(p.weeks[m].miles.reduce((s, x) => s + (x || 0), 0)));
+    const total = round1(totals.reduce((s, x) => s + x, 0)), peak = Math.max.apply(null, totals);
+    const lastSun = new Date(p.mons[p.mons.length - 1] + "T00:00:00"); lastSun.setDate(lastSun.getDate() + 6);
+    const existing = p.mons.filter(m => hasDayPlan(m)).length;
+    const fw = p.weeks[p.mons[0]];
+    const first = DOW.map((dn, i) => (fw.miles[i] != null || fw.notes[i]) ? '<div class="pi-day"><b>' + dn + '</b><span>' + (fw.miles[i] != null ? round1(fw.miles[i]) + ' mi' : '') + (fw.notes[i] ? (fw.miles[i] != null ? ' \u00b7 ' : '') + esc(fw.notes[i]) : '') + '</span></div>' : '').join("") || '<div class="pi-day"><span>Rest week</span></div>';
+    h += '<div class="pi-sum">' +
+      (p.race ? '<div class="pi-line">\uD83C\uDFC1 Race: <b>' + fmtRace(p.race) + '</b></div>' : '') +
+      '<div class="pi-line"><b>' + p.mons.length + (p.mons.length === 1 ? ' week' : ' weeks') + '</b> \u00b7 ' + fmtShort(p.mons[0]) + ' \u2013 ' + fmtShort(lastSun.toISOString().slice(0, 10)) + '</div>' +
+      '<div class="pi-line">~' + total + ' mi total \u00b7 peak week ' + peak + ' mi</div>' +
+      '<div class="pi-weeks">Weekly miles: ' + totals.join(" \u00b7 ") + '</div></div>' +
+      '<div class="ds-group">First week \u00b7 ' + weekLabel(p.mons[0]) + '</div><div class="pi-first">' + first + '</div>' +
+      '<div class="auth-note">This sets the daily miles' + (p.race ? ', notes, and race date' : ' and notes') + ' for these weeks only' + (existing ? ' \u2014 <b>' + existing + (existing === 1 ? ' week already has' : ' weeks already have') + ' daily miles and will be replaced</b>' : '') + '. Your workouts, logged runs, and practices aren\u2019t touched.' + (p.bad ? ' (' + p.bad + ' week' + (p.bad === 1 ? '' : 's') + ' without a valid date were skipped.)' : '') + '</div>' +
+      '<button class="btn-primary" data-action="pi-apply" style="margin-top:14px;">Import ' + p.mons.length + (p.mons.length === 1 ? ' week' : ' weeks') + '</button>' +
+      '<button class="btn-ghost wide" data-action="pi-back" style="margin-top:8px;">Back</button>';
+  } else {
+    h += '<div class="start-sub" style="margin-bottom:12px;">Paste the plan your marathon chat gave you, then tap Preview. Nothing changes until you confirm.</div>' +
+      '<textarea class="pi-text" placeholder="Paste here\u2026" spellcheck="false" autocapitalize="none" autocorrect="off">' + esc(planImport.text) + '</textarea>' +
+      (p && p.err ? '<div class="auth-msg">' + esc(p.err) + '</div>' : '') +
+      '<button class="btn-primary" data-action="pi-preview" style="margin-top:12px;">Preview</button>' +
+      '<button type="button" class="auth-link" data-action="pi-prompt" style="margin-top:4px;">' + (planImport.promptOpen ? "Hide the message" : "What do I ask my marathon chat?") + '</button>' +
+      (planImport.promptOpen ? '<div class="auth-note">Copy this, paste it into your marathon chat, and paste its reply in the box above.<textarea class="pi-prompt" readonly>' + esc(PLAN_PROMPT) + '</textarea><button class="btn-ghost wide" data-action="pi-copy" style="margin-top:8px;">Copy message</button></div>' : '');
+  }
+  box.innerHTML = '<div class="pick-panel">' + h + '</div>';
+}
+function onPlanSheetClick(e) {
+  if (e.target.id === "plansheet") { planImport = null; renderPlanSheet(); return; }
+  const btn = e.target.closest("[data-action]"); if (!btn || !planImport) return;
+  const a = btn.dataset.action;
+  if (a === "pi-close") { planImport = null; renderPlanSheet(); }
+  else if (a === "pi-preview") { planImport.res = parsePlanText(planImport.text); planImport.step = planImport.res.err ? "paste" : "preview"; renderPlanSheet(); }
+  else if (a === "pi-back") { planImport.step = "paste"; renderPlanSheet(); }
+  else if (a === "pi-prompt") { planImport.promptOpen = !planImport.promptOpen; renderPlanSheet(); }
+  else if (a === "pi-copy") {
+    const ta = document.querySelector(".pi-prompt");
+    const done = () => toast("Copied \u2014 paste it into your marathon chat");
+    const fallback = () => { if (ta) { ta.focus(); ta.select(); try { document.execCommand("copy"); done(); } catch (er) { toast("Select the text and copy it"); } } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(PLAN_PROMPT).then(done, fallback); else fallback();
+  }
+  else if (a === "pi-apply") { const res = planImport.res; applyPlanImport(res); planImport = null; renderPlanSheet(); setTab("run"); window.scrollTo({ top: 0, behavior: "auto" }); toast("Imported " + res.mons.length + (res.mons.length === 1 ? " week" : " weeks") + " \u2713"); }
 }
 function openDaySheet(i) { daySheetDow = i; renderDaySheet(); }
 function closeDaySheet() { daySheetDow = null; renderDaySheet(); }
@@ -1316,6 +1426,7 @@ function onScheduleClick(e) {
   else if (a === "act-day") { toggleActDay(btn.dataset.id, +btn.dataset.dow); renderAll(); }
   else if (a === "newact-day") { const arr = newActDays[btn.dataset.kind === "practice" ? "practice" : "session"], i = +btn.dataset.dow, k = arr.indexOf(i); if (k >= 0) arr.splice(k, 1); else arr.push(i); btn.classList.toggle("on", k < 0); btn.setAttribute("aria-pressed", String(k < 0)); }
   else if (a === "act-open" || a === "act-cancel") { const kind = btn.dataset.kind === "practice" ? "practice" : "session"; addOpen[kind] = (a === "act-open"); if (a === "act-cancel") newActDays[kind] = []; renderAll(); if (a === "act-open") setTimeout(function () { const el = document.getElementById("act-name-" + kind); if (el) el.focus(); }, 50); }
+  else if (a === "plan-import") openPlanImport("");
   else if (a === "go-frisbee") { setTab("frisbee"); window.scrollTo({ top: 0, behavior: "auto" }); }
   else if (a === "fr-log") logFrisbee(btn.dataset.did);
   else if (a === "split-hybrid") { if (plans.some(p => p.name === "Marathon + Frisbee") && !confirm("You already have a \u201cMarathon + Frisbee\u201d split. Make another copy?")) return; applyHybridTemplate(); }
@@ -1428,6 +1539,7 @@ function importData(file) {
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
+      if (data && !Array.isArray(data) && (data.onward_plan || (Array.isArray(data.weeks) && !data.workouts))) { openPlanImport(String(reader.result)); return; }
       let next;
       if (Array.isArray(data)) next = entriesToWorkouts(data);
       else if (data && Array.isArray(data.workouts)) next = data.workouts;
@@ -2126,7 +2238,9 @@ function todayCardHTML() {
   strength.forEach(d => items.push('<span class="today-item lift">' + esc(d.name) + '</span>'));
   fris.forEach(d => items.push('<span class="today-item fr">' + esc(d.name) + (frisbeeDoneToday(d.id) ? ' \u2713' : '') + '</span>'));
   acts.forEach(a => items.push('<span class="today-item ' + (a.hi ? "hi" : "lo") + '">' + esc(a.name) + '</span>'));
-  if (miles != null) items.push('<span class="today-item run">Run \u00b7 ' + round1(miles) + ' mi</span>');
+  const rnote = dayNote(thisMon, tIdx);
+  if (miles != null) items.push('<span class="today-item run">Run \u00b7 ' + round1(miles) + ' mi' + (rnote ? ' \u00b7 ' + esc(rnote) : '') + '</span>');
+  else if (rnote) items.push('<span class="today-item run">' + esc(rnote) + '</span>');
   const body = items.length ? '<div class="today-items">' + items.join("") + '</div>' : '<div class="today-rest">Nothing planned \u2014 rest day.</div>';
   const act = activeWorkout();
   let btns = "";
@@ -2143,6 +2257,9 @@ function weekCombinedHTML() {
     let mid = "";
     wk.forEach(d => { mid += '<span class="wkc-item' + (((d.cat || "strength") === "frisbee") ? " fr" : "") + '">' + esc(d.name) + '</span>'; });
     acts.forEach(a => { mid += '<span class="wkc-act ' + (a.hi ? "hi" : "lo") + '">' + esc(a.name) + '</span>'; });
+    const rn = dayNote(thisMon, i);
+    if (rn) mid += '<span class="wkc-runnote">' + esc(rn) + '</span>';
+    else if (!mid && miles != null) mid = '<span class="wkc-runnote">Run</span>';
     if (!mid) mid = '<span class="wkc-rest">Rest</span>';
     const runCell = '<span class="wkc-run' + (miles != null ? '' : ' wkc-rest') + '">' + (miles != null ? round1(miles) + ' mi' : '\u2014') + '</span>';
     return '<button type="button" class="wkc-row' + (now ? ' now' : '') + '" data-action="day-open" data-dow="' + i + '"><span class="wkc-dow">' + dn + (now ? ' \u00b7 today' : '') + '</span><span class="wkc-mid">' + mid + '</span>' + runCell + '<span class="wkc-chev">' + SVG.caretR + '</span></button>';
@@ -2187,12 +2304,12 @@ function renderRun() {
       '<div class="pick-lbl" style="margin-top:12px;">Marathon date</div><input type="date" class="date-in" id="race-date" value="' + esc(dv) + '">' +
       '<div class="pick-lbl" style="margin-top:10px;">Miles this week (starting point)</div><input type="text" class="num" id="race-start" inputmode="decimal" value="' + esc(sv) + '" placeholder="10" style="max-width:140px">' +
       '<button class="btn-primary" data-action="race-save" style="margin-top:14px;">' + (run.raceDate ? "Save" : "Build my plan") + '</button>' +
-      (run.raceDate ? '<button class="btn-ghost wide" data-action="race-cancel" style="margin-top:8px;">Cancel</button>' : "") + '</div>';
+      (run.raceDate ? '<button class="btn-ghost wide" data-action="race-cancel" style="margin-top:8px;">Cancel</button>' : '<button class="btn-ghost wide" data-action="plan-import" style="margin-top:8px;">Import a plan from my marathon chat</button>') + '</div>';
   } else {
     const raceMon = mondayISO(run.raceDate);
     const wtg = Math.round((new Date(raceMon + "T00:00:00") - new Date(thisMon + "T00:00:00")) / (7 * 86400000));
     const wtgTxt = wtg <= 0 ? "Race week \u2014 good luck!" : wtg + (wtg === 1 ? " week to go" : " weeks to go");
-    top = '<div class="card pad race-banner"><div><div class="race-title">\uD83C\uDFC1 ' + fmtRace(run.raceDate) + '</div><div class="race-sub">' + wtgTxt + '</div></div><button class="link-btn" data-action="race-edit">Edit</button></div>';
+    top = '<div class="card pad race-banner"><div><div class="race-title">\uD83C\uDFC1 ' + fmtRace(run.raceDate) + '</div><div class="race-sub">' + wtgTxt + '</div></div><span class="race-actions"><button class="link-btn" data-action="plan-import">Import plan</button><button class="link-btn" data-action="race-edit">Edit</button></span></div>';
   }
   const pct = goal > 0 ? Math.min(100, Math.round(done / goal * 100)) : 0;
   const remaining = Math.max(0, goal - done);
@@ -2201,7 +2318,8 @@ function renderRun() {
   const goalRow = hasRace ? '<div class="run-sub">Goal from your plan</div>' : '<div class="food-goalrow"><span class="pick-sub">Weekly goal (mi)</span><input type="text" class="num" id="run-goal" inputmode="decimal" value="' + goal + '"></div>';
   const tdp = run.dayPlan[thisMon]; const tIdx = weekdayMon(todayISO());
   const todayPlan = (tdp && tdp[tIdx] != null) ? tdp[tIdx] : null;
-  const todayLine = todayPlan != null ? '<div class="run-today">Today\u2019s plan: <b>' + round1(todayPlan) + ' mi</b></div>' : (tdp ? '<div class="run-today">Today: rest day</div>' : '');
+  const tNote = dayNote(thisMon, tIdx);
+  const todayLine = todayPlan != null ? '<div class="run-today">Today\u2019s plan: <b>' + round1(todayPlan) + ' mi</b>' + (tNote ? ' \u00b7 ' + esc(tNote) : '') + '</div>' : (tdp ? '<div class="run-today">Today: ' + (tNote ? esc(tNote) : 'rest day') + '</div>' : '');
   const loadNote = fixedMi > 0 ? '<div class="run-sub">Includes ~' + round1(fixedMi) + ' mi load from practice/track \u00b7 ' + round1(loggedMi) + ' mi logged</div>' : '';
   const card = '<div class="card pad food-totals" style="margin-top:10px;"><div class="food-cal-big">' + round1(done) + '</div><div class="food-cal-sub">of ' + goal + ' mi this week</div>' +
     '<div class="fbar"><div class="fbar-fill' + (done >= goal ? " good" : "") + '" style="width:' + pct + '%"></div></div>' +
@@ -2233,7 +2351,7 @@ function renderRun() {
       const head = '<div class="rw-row plan">' + caret + '<span class="rw-label">' + weekLabel(w) + (now ? ' \u00b7 now' : '') + '</span>' + goalCell + '<span class="rw-mi">mi</span></div>';
       if (!open) return head;
       const dp = run.dayPlan[w] || [];
-      const dayRows = DOW.map((dn, i) => { const v = (dp[i] != null) ? dp[i] : ""; return '<div class="rwd"><span class="rwd-dow">' + dn + '</span><input type="text" class="num rwd-mi" data-week="' + w + '" data-day="' + i + '" inputmode="decimal" value="' + v + '" placeholder="rest"><span class="rwd-u">mi</span></div>'; }).join("");
+      const dayRows = DOW.map((dn, i) => { const v = (dp[i] != null) ? dp[i] : ""; return '<div class="rwd"><span class="rwd-dow">' + dn + '</span><input type="text" class="num rwd-mi" data-week="' + w + '" data-day="' + i + '" inputmode="decimal" value="' + v + '" placeholder="rest"><span class="rwd-u">mi</span><input type="text" class="rwd-note" data-week="' + w + '" data-day="' + i + '" value="' + esc(dayNote(w, i)) + '" placeholder="note (e.g. tempo)"></div>'; }).join("");
       let sum = 0; dp.forEach(x => { if (x) sum += x; });
       const sumline = '<div class="rwd-sum"><span>Week total: <b>' + round1(sum) + '</b> mi</span><span class="rwd-btns"><button class="btn-mini gray" data-action="rw-autosplit" data-week="' + w + '">Auto-split</button><button class="btn-mini gray" data-action="rw-cleardays" data-week="' + w + '">Clear</button></span></div>';
       return '<div class="rw-plan-wrap">' + head + '<div class="rw-days">' + dayRows + sumline + '</div></div>';
@@ -2280,7 +2398,7 @@ function onRunClick(e) {
     run.dayPlan[w] = wts.map(x => x === 0 ? null : round1(x * g));
     saveRun(); renderRun();
   }
-  else if (a === "rw-cleardays") { delete run.dayPlan[btn.dataset.week]; saveRun(); renderRun(); }
+  else if (a === "rw-cleardays") { delete run.dayPlan[btn.dataset.week]; delete run.dayNotes[btn.dataset.week]; saveRun(); renderAll(); }
   else if (a === "act-add") {
     const kind = btn.dataset.kind === "practice" ? "practice" : "session";
     const nameEl = document.getElementById("act-name-" + kind); const nm = (nameEl ? nameEl.value : "").trim();
@@ -2298,6 +2416,7 @@ function onRunChange(e) {
   if (t.id === "run-goal") { const v = parseFloat(t.value); const m = mondayISO(todayISO()); if (Number.isFinite(v) && v > 0) run.goals[m] = v; else delete run.goals[m]; saveRun(); renderRun(); return; }
   if (t.classList.contains("rw-goal")) { const w = t.dataset.week; const v = parseFloat(t.value); if (Number.isFinite(v) && v > 0) run.goals[w] = v; else delete run.goals[w]; saveRun(); renderRun(); return; }
   if (t.classList.contains("act-mi")) { const a = run.activities.find(x => x.id === t.dataset.id); if (a) { const v = parseFloat(t.value); a.miles = (Number.isFinite(v) && v > 0) ? v : 0; saveRun(); renderAll(); } return; }
+  if (t.classList.contains("rwd-note")) { const w = t.dataset.week, i = +t.dataset.day; if (!Array.isArray(run.dayNotes[w])) run.dayNotes[w] = [null, null, null, null, null, null, null]; run.dayNotes[w][i] = t.value.trim().slice(0, 60) || null; if (!run.dayNotes[w].some(Boolean)) delete run.dayNotes[w]; saveRun(); renderAll(); return; }
   if (t.classList.contains("rwd-mi")) { const w = t.dataset.week; const i = +t.dataset.day; if (!Array.isArray(run.dayPlan[w])) run.dayPlan[w] = [null, null, null, null, null, null, null]; const v = parseFloat(t.value); run.dayPlan[w][i] = (Number.isFinite(v) && v > 0) ? v : null; saveRun(); renderRun(); return; }
 }
 
@@ -2428,6 +2547,8 @@ $("foodsheet").addEventListener("input", onFoodInput);
 $("foodsheet").addEventListener("change", onFoodChange);
 document.body.addEventListener("click", onRunClick);
 document.body.addEventListener("click", onScheduleClick);
+$("plansheet").addEventListener("click", onPlanSheetClick);
+$("plansheet").addEventListener("input", function (e) { if (planImport && e.target.classList.contains("pi-text")) planImport.text = e.target.value; });
 $("daysheet").addEventListener("click", function (e) { if (e.target.id === "daysheet") closeDaySheet(); });
 document.body.addEventListener("change", onRunChange);
 
