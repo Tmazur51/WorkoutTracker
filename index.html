@@ -18,6 +18,7 @@
     --blue-bg: rgba(110,155,255,0.16); --blue: #7FA6FF;
     --green-bg: rgba(63,208,138,0.15); --green: #3FD08A;
     --orange-bg: rgba(255,140,66,0.16); --orange: #FF9A52;
+    --violet: #B99CFF;
     --amber-soft: rgba(232,160,75,0.15);
     --font-ui: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
     --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 1px 1px rgba(0,0,0,0.25);
@@ -390,6 +391,28 @@
   .wkc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 11.5px; color: var(--muted); }
   .wkc-legend span { display: inline-flex; align-items: center; gap: 6px; }
   .lg { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+  #week-content > .card + .card { margin-top: 14px; }
+  .wkd-list { display: flex; flex-direction: column; }
+  button.wkd { position: relative; appearance: none; display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 13px 8px; background: transparent; border: 0; border-radius: 12px; text-align: left; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button.wkd + button.wkd::before { content: ""; position: absolute; left: 8px; right: 8px; top: 0; height: 1px; background: var(--line); }
+  button.wkd.now { background: var(--surface-2); }
+  button.wkd.now::before, button.wkd.now + button.wkd::before { background: transparent !important; }
+  button.wkd:active { background: var(--surface-2); }
+  button.wkd.past { opacity: 0.5; }
+  .wkd-head { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+  .wkd-name { font-size: 15.5px; font-weight: 700; color: var(--text); }
+  .wkd-today { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-ink); background: var(--ink); padding: 3px 8px; border-radius: 999px; }
+  .wkd-rest { margin-left: auto; font-size: 14px; color: var(--dim); }
+  .wkd-chev { margin-left: auto; color: var(--dim); display: inline-flex; }
+  .wkd-rest + .wkd-chev { margin-left: 6px; }
+  .wkd-chev .ic { width: 15px; height: 15px; }
+  .wkd-lines { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .today-lines { margin-top: 4px; }
+  .dl { display: flex; align-items: flex-start; gap: 11px; font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.35; }
+  .dl-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+  .dl-dot.lift { background: var(--text); } .dl-dot.fr { background: var(--green); } .dl-dot.hi { background: var(--orange); } .dl-dot.lo { background: var(--blue); } .dl-dot.run { background: var(--violet); }
+  .dl-sub { color: var(--muted); font-weight: 500; }
+  .lg.run { background: var(--violet); }
   .lg.lift { background: var(--text); } .lg.fr { background: var(--green); } .lg.hi { background: var(--orange); } .lg.lo { background: var(--blue); }
   .today-item.fr { color: var(--green); }
   .today-edit { appearance: none; background: none; border: 0; color: var(--muted); font-family: var(--font-ui); font-size: 13px; font-weight: 600; margin-top: 12px; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -584,7 +607,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v5.6</div>
+      <div id="version">v5.7</div>
     </footer>
   </div>
 
@@ -2241,7 +2264,8 @@ function todayCardHTML() {
   const rnote = dayNote(thisMon, tIdx);
   if (miles != null) items.push('<span class="today-item run">Run \u00b7 ' + round1(miles) + ' mi' + (rnote ? ' \u00b7 ' + esc(rnote) : '') + '</span>');
   else if (rnote) items.push('<span class="today-item run">' + esc(rnote) + '</span>');
-  const body = items.length ? '<div class="today-items">' + items.join("") + '</div>' : '<div class="today-rest">Nothing planned \u2014 rest day.</div>';
+  const tl = dayLines(tIdx, thisMon);
+  const body = tl.length ? '<div class="wkd-lines today-lines">' + tl.join("") + '</div>' : '<div class="today-rest">Nothing planned \u2014 rest day.</div>';
   const act = activeWorkout();
   let btns = "";
   if (act) btns += '<button class="btn-primary" data-action="go-log" style="margin-top:14px;">Continue your workout</button>';
@@ -2249,23 +2273,25 @@ function todayCardHTML() {
   fris.forEach(d => { const done = frisbeeDoneToday(d.id); btns += '<button class="btn-ghost wide" data-action="fr-log" data-did="' + d.id + '" style="margin-top:8px;"' + (done ? " disabled" : "") + '>' + (done ? esc(d.name) + " done \u2713" : "Mark " + esc(d.name) + " done") + '</button>'; });
   return '<div class="card pad today-card"><div class="today-head">Today \u00b7 ' + dowLong(tIdx) + '</div>' + body + btns + '<button type="button" class="today-edit" data-action="day-open" data-dow="' + tIdx + '">Change today\u2019s plan</button></div>';
 }
+function dayLines(i, mon) {
+  const isToday = mon === mondayISO(todayISO()) && i === weekdayMon(todayISO());
+  const line = (k, html) => '<span class="dl"><i class="dl-dot ' + k + '"></i><span class="dl-txt">' + html + '</span></span>';
+  const out = [];
+  dayWorkouts(i).forEach(d => { const fr = (d.cat || "strength") === "frisbee"; out.push(line(fr ? "fr" : "lift", esc(d.name) + (fr && isToday && frisbeeDoneToday(d.id) ? ' <span class="dl-sub">\u2713 done</span>' : ''))); });
+  run.activities.filter(a => actDays(a).indexOf(i) >= 0).forEach(a => out.push(line(a.hi ? "hi" : "lo", esc(a.name))));
+  const dp = run.dayPlan[mon] || [], mi = dp[i] != null ? dp[i] : null, note = dayNote(mon, i);
+  if (mi != null || note) out.push(line("run", 'Run' + (mi != null ? ' ' + round1(mi) + ' mi' : '') + (note ? '<span class="dl-sub"> \u00b7 ' + esc(note) + '</span>' : '')));
+  return out;
+}
 function weekCombinedHTML() {
-  const thisMon = mondayISO(todayISO()), dp = run.dayPlan[thisMon] || [], tIdx = weekdayMon(todayISO());
+  const thisMon = mondayISO(todayISO()), tIdx = weekdayMon(todayISO());
   const rows = DOW.map((dn, i) => {
-    const wk = dayWorkouts(i), acts = run.activities.filter(a => actDays(a).indexOf(i) >= 0);
-    const miles = (dp[i] != null) ? dp[i] : null, now = i === tIdx;
-    let mid = "";
-    wk.forEach(d => { mid += '<span class="wkc-item' + (((d.cat || "strength") === "frisbee") ? " fr" : "") + '">' + esc(d.name) + '</span>'; });
-    acts.forEach(a => { mid += '<span class="wkc-act ' + (a.hi ? "hi" : "lo") + '">' + esc(a.name) + '</span>'; });
-    const rn = dayNote(thisMon, i);
-    if (rn) mid += '<span class="wkc-runnote">' + esc(rn) + '</span>';
-    else if (!mid && miles != null) mid = '<span class="wkc-runnote">Run</span>';
-    if (!mid) mid = '<span class="wkc-rest">Rest</span>';
-    const runCell = '<span class="wkc-run' + (miles != null ? '' : ' wkc-rest') + '">' + (miles != null ? round1(miles) + ' mi' : '\u2014') + '</span>';
-    return '<button type="button" class="wkc-row' + (now ? ' now' : '') + '" data-action="day-open" data-dow="' + i + '"><span class="wkc-dow">' + dn + (now ? ' \u00b7 today' : '') + '</span><span class="wkc-mid">' + mid + '</span>' + runCell + '<span class="wkc-chev">' + SVG.caretR + '</span></button>';
+    const lines = dayLines(i, thisMon), now = i === tIdx, past = i < tIdx;
+    return '<button type="button" class="wkd' + (now ? ' now' : '') + (past ? ' past' : '') + '" data-action="day-open" data-dow="' + i + '"><span class="wkd-head"><span class="wkd-name">' + dowLong(i) + '</span>' + (now ? '<span class="wkd-today">Today</span>' : '') +
+      (lines.length ? '' : '<span class="wkd-rest">Rest</span>') + '<span class="wkd-chev">' + SVG.caretR + '</span></span>' + (lines.length ? '<span class="wkd-lines">' + lines.join("") + '</span>' : '') + '</button>';
   }).join("");
-  const legend = '<div class="wkc-legend"><span><i class="lg lift"></i>Strength</span><span><i class="lg fr"></i>Frisbee</span><span><i class="lg hi"></i>High day</span><span><i class="lg lo"></i>Low day</span></div>';
-  return '<div class="card pad"><div class="week-title">This week</div><div class="wkc-head"><span class="wkc-dow"></span><span class="wkc-lift wkc-colh">Plan</span><span class="wkc-run wkc-colh">Run</span><span class="wkc-chev"></span></div>' + rows + legend + '<div class="wkc-note">Tap any day to pick what\u2019s on it.</div></div>';
+  const legend = '<div class="wkc-legend"><span><i class="lg lift"></i>Strength</span><span><i class="lg fr"></i>Frisbee</span><span><i class="lg run"></i>Run</span><span><i class="lg hi"></i>High day</span><span><i class="lg lo"></i>Low day</span></div>';
+  return '<div class="card pad"><div class="week-title">This week</div><div class="wkd-list">' + rows + '</div>' + legend + '<div class="wkc-note">Tap any day to change what\u2019s on it.</div></div>';
 }
 function sessionsBlockHTML(kind) {
   const isP = kind === "practice";
