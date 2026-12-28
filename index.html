@@ -571,7 +571,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v5.3</div>
+      <div id="version">v5.4</div>
     </footer>
   </div>
 
@@ -834,12 +834,14 @@ const expandedSet = new Set();
 /* ---- cloud sync state (Supabase) ---- */
 const SB_URL = "https://wvqiabjfcjqshmgsaxgt.supabase.co";
 const SB_KEY = "sb_publishable_r95HhaoMtfuYAl7JYbWpXA_rd25pD1_";
-const K_TS = "ironlog.ts", K_SYNCED = "ironlog.synced:" + SB_URL;
-let sb = null, session = null, cloudTimer = null;
+const K_TS = "ironlog.ts", K_CODE = "onward.syncname";
+let sb = null, cloudTimer = null, syncErr = "";
 let localTS = Number(Store.load(K_TS)) || 0;
-let syncedOnce = !!Store.load(K_SYNCED);
-let authOpen = false, authEmail = "", authPw = "", authMsg = "", authMode = "signin", pwRecovery = false;
-function touchLocal() { localTS = Date.now(); try { Store.save(K_TS, localTS); } catch (e) {} if (sb && session) cloudMark(); }
+let syncCode = (function () { try { const c = Store.load(K_CODE); return (typeof c === "string" && c) ? c : null; } catch (e) { return null; } })();
+function syncedKey() { return "onward.synced:" + SB_URL + ":" + (syncCode || ""); }
+let syncedOnce = syncCode ? !!Store.load(syncedKey()) : false;
+let authOpen = false, authName = "", authMsg = "";
+function touchLocal() { localTS = Date.now(); try { Store.save(K_TS, localTS); } catch (e) {} if (sb && syncCode) cloudMark(); }
 function cloudMark() { if (cloudTimer) clearTimeout(cloudTimer); cloudTimer = setTimeout(function () { cloudTimer = null; pushCloud(); }, 1500); }
 
 const save = () => { Store.save(K_WORKOUTS, workouts); touchLocal(); };
@@ -2279,8 +2281,12 @@ function onRunChange(e) {
 /* ---- Supabase cloud sync ---- */
 function localHasData() { return workouts.length > 0 || plan.days.length > 0 || (body.weights && body.weights.length > 0) || Object.keys(food.days || {}).some(function (d) { return (food.days[d] || []).length > 0; }); }
 async function pushCloud() {
-  if (!sb || !session || pwRecovery) return;
-  try { await sb.from("onward_data").upsert({ user_id: session.user.id, payload: { workouts: workouts, body: body, plan: { plans: plans, activeId: activePlanId }, food: food, run: run, custEx: custEx }, updated_at: new Date(localTS || Date.now()).toISOString() }, { onConflict: "user_id" }); } catch (e) {}
+  if (!sb || !syncCode) return;
+  try {
+    const r = await sb.rpc("onward_put", { p_code: syncCode, p_payload: { workouts: workouts, body: body, plan: { plans: plans, activeId: activePlanId }, food: food, run: run, custEx: custEx }, p_ts: new Date(localTS || Date.now()).toISOString() });
+    syncErr = r && r.error ? (r.error.message || "error") : "";
+  } catch (e) { syncErr = "offline"; }
+  updateSyncUI();
 }
 function applyCloud(p) {
   if (!p) return;
@@ -2296,19 +2302,20 @@ function applyCloud(p) {
   const tw = activeWorkout(); if (tw) expandedSet.add(tw.id);
   renderAll();
 }
-function markSynced() { syncedOnce = true; try { Store.save(K_SYNCED, 1); } catch (e) {} }
+function markSynced() { syncedOnce = true; try { Store.save(syncedKey(), 1); } catch (e) {} }
 let reconciling = false;
 async function syncReconcile() {
-  if (!sb || !session || reconciling || pwRecovery) return;
+  if (!sb || !syncCode || reconciling) return;
   reconciling = true;
   try {
-    const res = await sb.from("onward_data").select("payload, updated_at").eq("user_id", session.user.id).maybeSingle();
-    if (res.error) { updateSyncUI(); return; }
-    const data = res.data;
+    const res = await sb.rpc("onward_get", { p_code: syncCode });
+    if (res.error) { syncErr = res.error.message || "error"; updateSyncUI(); return; }
+    syncErr = "";
+    const data = (Array.isArray(res.data) ? res.data[0] : res.data) || null;
     if (!data) { if (localHasData()) { await pushCloud(); markSynced(); } updateSyncUI(); return; }
     const cloudMs = Date.parse(data.updated_at) || 0;
     if (!syncedOnce && localHasData() && cloudMs !== localTS) {
-      if (confirm("Your account already has saved data.\n\nOK = load your account's data onto this device.\nCancel = upload THIS device's data to your account instead.")) {
+      if (confirm("This sync name already has saved data.\n\nOK = load that data onto this device.\nCancel = upload THIS device's data instead.")) {
         applyCloud(data.payload); localTS = cloudMs; try { Store.save(K_TS, localTS); } catch (e) {}
       } else { localTS = Date.now(); try { Store.save(K_TS, localTS); } catch (e) {} await pushCloud(); }
       markSynced(); updateSyncUI(); return;
@@ -2324,114 +2331,52 @@ function updateSyncUI() {
   if (!st || !btn) return;
   if (!sb) { st.textContent = "Sync unavailable (offline)"; btn.style.display = "none"; return; }
   btn.style.display = "";
-  if (session) { st.innerHTML = 'Synced \u00b7 <b>' + esc(session.user.email || "signed in") + '</b>'; btn.textContent = "Sign out"; }
-  else { st.textContent = "Not syncing \u2014 data is on this device"; btn.textContent = "Sign in to sync"; }
+  if (syncCode && syncErr) { st.innerHTML = 'Sync problem \u00b7 <b>' + esc(syncErr) + '</b>'; btn.textContent = "Stop syncing"; }
+  else if (syncCode) { st.innerHTML = 'Synced \u00b7 <b>' + esc(syncCode) + '</b>'; btn.textContent = "Stop syncing"; }
+  else { st.textContent = "Not syncing \u2014 data is on this device"; btn.textContent = "Turn on sync"; }
 }
 function initSupabase() {
   if (!window.supabase || !window.supabase.createClient) { updateSyncUI(); return; }
-  pwRecovery = /type=recovery/.test(location.hash) || /type=recovery/.test(location.search);
-  try { sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: "implicit" } }); } catch (e) { sb = null; updateSyncUI(); return; }
-  sb.auth.getSession().then(function (r) { session = (r && r.data) ? r.data.session : null; onAuth(); });
-  sb.auth.onAuthStateChange(function (ev, s) {
-    session = s;
-    if (ev === "PASSWORD_RECOVERY") { pwRecovery = true; authMode = "newpw"; authPw = ""; authMsg = ""; authOpen = true; renderAuth(); updateSyncUI(); return; }
-    onAuth();
-  });
+  try { sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }); } catch (e) { sb = null; updateSyncUI(); return; }
+  updateSyncUI(); if (syncCode) syncReconcile();
 }
-function onAuth() { updateSyncUI(); if (session && !pwRecovery) syncReconcile(); }
-
-/* ---- auth sheet ---- */
-function openAuth() { authOpen = true; authMode = "signin"; authMsg = ""; renderAuth(); }
-function appURL() { return location.origin + location.pathname; }
+/* ---- sync-name sheet (no email, no password) ---- */
+function openAuth() { authOpen = true; authMsg = ""; authName = syncCode || ""; renderAuth(); setTimeout(function () { const i = document.querySelector(".sync-name-in"); if (i) i.focus(); }, 50); }
 function renderAuth() {
   const box = document.getElementById("authsheet");
   if (!authOpen) { box.style.display = "none"; box.innerHTML = ""; return; }
   box.style.display = "flex";
-  const head = t => '<div class="pick-head"><span style="width:34px"></span><div class="pick-title">' + t + '</div><button class="icon-btn" data-action="auth-close" aria-label="Close">' + SVG.close + '</button></div>';
-  const msg = authMsg ? '<div class="auth-msg">' + esc(authMsg) + '</div>' : "";
-  const emailField = '<div class="pick-lbl">Email</div><input type="email" class="auth-email" value="' + esc(authEmail) + '" placeholder="you@example.com" autocomplete="username" style="margin-bottom:12px;">';
-  let inner;
-  if (authMode === "forgot") {
-    inner = head("Reset password") + '<div class="start-sub" style="margin-bottom:14px;">Enter your email and we\u2019ll send a reset link. Open it on any device to choose a new password.</div>' + emailField + msg +
-      '<button class="btn-primary" data-action="auth-sendreset" style="margin-top:6px;">Send reset link</button>' +
-      '<button class="btn-ghost wide" data-action="auth-back" style="margin-top:8px;">Back to sign in</button>' +
-      '<div class="auth-note"><b>One-time setup</b> so the link comes back here: in Supabase go to <b>Authentication \u2192 URL Configuration \u2192 Redirect URLs</b>, tap <b>Add URL</b>, and paste:<code class="auth-code">' + esc(location.origin) + '/**</code></div>';
-  } else if (authMode === "newpw") {
-    inner = head("Set a new password") + '<div class="start-sub" style="margin-bottom:14px;">Choose a new password for <b>' + esc(session && session.user ? session.user.email : "your account") + '</b>.</div>' +
-      '<div class="pick-lbl">New password</div><input type="password" class="auth-pw" value="' + esc(authPw) + '" placeholder="at least 6 characters" autocomplete="new-password">' + msg +
-      '<button class="btn-primary" data-action="auth-savepw" style="margin-top:14px;">Save new password</button>';
-  } else {
-    inner = head("Sync account") + '<div class="start-sub" style="margin-bottom:14px;">Sign in with the same email on your phone and computer to keep them in sync.</div>' + emailField +
-      '<div class="pick-lbl">Password</div><input type="password" class="auth-pw" value="' + esc(authPw) + '" placeholder="at least 6 characters" autocomplete="current-password">' +
-      '<button type="button" class="auth-link" data-action="auth-forgot">Forgot password?</button>' + msg +
-      '<button class="btn-primary" data-action="auth-signin" style="margin-top:12px;">Sign in</button>' +
-      '<button class="btn-ghost wide" data-action="auth-signup" style="margin-top:8px;">Create account</button>';
-  }
-  box.innerHTML = '<div class="pick-panel">' + inner + '</div>';
+  box.innerHTML = '<div class="pick-panel"><div class="pick-head"><span style="width:34px"></span><div class="pick-title">Turn on sync</div><button class="icon-btn" data-action="auth-close" aria-label="Close">' + SVG.close + '</button></div>' +
+    '<div class="start-sub" style="margin-bottom:14px;">Pick a sync name and type the <b>same name</b> on your phone and computer. No email or password.</div>' +
+    '<div class="pick-lbl">Sync name</div><input type="text" class="sync-name-in" value="' + esc(authName) + '" placeholder="e.g. tm-onward-27" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">' +
+    (authMsg ? '<div class="auth-msg">' + esc(authMsg) + '</div>' : "") +
+    '<button class="btn-primary" data-action="sync-start" style="margin-top:14px;">Start syncing</button>' +
+    '<div class="auth-note">Anyone who knows this exact name could open your workouts, so pick something only you\u2019d use \u2014 not just your first name. Names can\u2019t be searched or listed.</div></div>';
 }
-async function authSendReset() {
-  if (!sb) return;
-  const email = authEmail.trim(); if (!email) { authMsg = "Enter your email first."; renderAuth(); return; }
-  authMsg = "Sending\u2026"; renderAuth();
-  try { const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: appURL() }); authMsg = r.error ? r.error.message : "Sent! Check your email (and spam) for the reset link, then tap it."; }
-  catch (e) { authMsg = "Something went wrong. Check your connection."; }
-  renderAuth();
+async function syncStart() {
+  const code = (authName || "").trim().toLowerCase();
+  if (code.length < 4) { authMsg = "Use at least 4 characters."; renderAuth(); return; }
+  if (!sb) { authMsg = "Sync is unavailable right now. Check your connection."; renderAuth(); return; }
+  syncCode = code; try { Store.save(K_CODE, code); } catch (e) {}
+  syncedOnce = !!Store.load(syncedKey()); syncErr = "";
+  authOpen = false; renderAuth(); updateSyncUI();
+  await syncReconcile();
+  toast(syncErr ? "Sync problem \u2014 see the bottom of the page" : "Syncing as " + code + " \u2713");
 }
-async function authSavePw() {
-  if (!sb) return;
-  if (authPw.length < 6) { authMsg = "Use at least 6 characters."; renderAuth(); return; }
-  authMsg = "Saving\u2026"; renderAuth();
-  try {
-    const r = await sb.auth.updateUser({ password: authPw });
-    if (r.error) { authMsg = r.error.message; renderAuth(); return; }
-    authPw = ""; authMode = "signin";
-    try { await sb.auth.signOut(); } catch (e) {}
-    session = null; pwRecovery = false;   // keep the no-sync guard up until we're fully signed out
-    try { history.replaceState(null, "", appURL()); } catch (e) {}
-    authMsg = "Password updated \u2713 Now sign in with it \u2014 start on the device that has your latest workouts.";
-    renderAuth(); updateSyncUI();
-  } catch (e) { authMsg = "Something went wrong. Check your connection."; renderAuth(); }
+function syncStop() {
+  if (!confirm("Stop syncing on this device?\\n\\nYour data stays on this device. You can turn sync back on anytime with the same name.")) return;
+  syncCode = null; syncErr = ""; try { localStorage.removeItem(K_CODE); } catch (e) {}
+  updateSyncUI(); toast("Sync turned off on this device");
 }
-function closeAuthSheet() {
-  if (authMode === "newpw" && pwRecovery) { authMode = "signin"; authOpen = false; renderAuth(); authSignOut().then(function () { pwRecovery = false; }); return; }
-  authOpen = false; authMode = "signin"; renderAuth();
-}
-async function authSignIn() {
-  if (!sb) return;
-  if (!authEmail.trim() || !authPw) { authMsg = "Enter your email and password."; renderAuth(); return; }
-  authMsg = "Signing in\u2026"; renderAuth();
-  try { const r = await sb.auth.signInWithPassword({ email: authEmail.trim(), password: authPw }); if (r.error) { authMsg = r.error.message; renderAuth(); } else { authPw = ""; authOpen = false; renderAuth(); } }
-  catch (e) { authMsg = "Something went wrong. Check your connection."; renderAuth(); }
-}
-async function authSignUp() {
-  if (!sb) return;
-  if (!authEmail.trim() || authPw.length < 6) { authMsg = "Enter an email and a password of at least 6 characters."; renderAuth(); return; }
-  authMsg = "Creating account\u2026"; renderAuth();
-  try {
-    const r = await sb.auth.signUp({ email: authEmail.trim(), password: authPw });
-    if (r.error) { authMsg = r.error.message; renderAuth(); }
-    else if (r.data && r.data.session) { authPw = ""; authOpen = false; renderAuth(); }
-    else { authMsg = "Account created. Check your email for a confirmation link, then come back and Sign in."; renderAuth(); }
-  } catch (e) { authMsg = "Something went wrong. Check your connection."; renderAuth(); }
-}
-async function authSignOut() { if (sb) { try { await sb.auth.signOut(); } catch (e) {} } session = null; updateSyncUI(); }
 function onAuthClick(e) {
-  if (e.target.id === "authsheet") { closeAuthSheet(); return; }
+  if (e.target.id === "authsheet") { authOpen = false; renderAuth(); return; }
   const btn = e.target.closest("[data-action]"); if (!btn) return;
-  const a = btn.dataset.action;
-  if (a === "auth-close") closeAuthSheet();
-  else if (a === "auth-signin") authSignIn();
-  else if (a === "auth-signup") authSignUp();
-  else if (a === "auth-forgot") { authMode = "forgot"; authMsg = ""; renderAuth(); }
-  else if (a === "auth-back") { authMode = "signin"; authMsg = ""; renderAuth(); }
-  else if (a === "auth-sendreset") authSendReset();
-  else if (a === "auth-savepw") authSavePw();
+  if (btn.dataset.action === "auth-close") { authOpen = false; renderAuth(); }
+  else if (btn.dataset.action === "sync-start") syncStart();
 }
-function onAuthInput(e) {
-  const t = e.target;
-  if (t.classList.contains("auth-email")) authEmail = t.value;
-  else if (t.classList.contains("auth-pw")) authPw = t.value;
-}
+function onAuthInput(e) { if (e.target.classList.contains("sync-name-in")) authName = e.target.value; }
+
+/* ---- auth sheet ---- */
 
 /* ---- wire ---- */
 $("add-form").addEventListener("submit", addEntry);
@@ -2480,8 +2425,9 @@ if (!Store.usable) { $("banner").style.display = "block"; $("storage-note").text
 
 $("authsheet").addEventListener("click", onAuthClick);
 $("authsheet").addEventListener("input", onAuthInput);
-$("sync-btn").addEventListener("click", function () { if (session) authSignOut(); else openAuth(); });
-document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sb && session) syncReconcile(); });
+$("authsheet").addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.classList.contains("sync-name-in")) { e.preventDefault(); syncStart(); } });
+$("sync-btn").addEventListener("click", function () { if (syncCode) syncStop(); else openAuth(); });
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && sb && syncCode) syncReconcile(); });
 
 setTab("week");
 updateSyncUI();
