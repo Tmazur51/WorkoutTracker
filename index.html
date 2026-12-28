@@ -200,7 +200,7 @@
   #version { text-align: center; font-size: 11px; font-weight: 600; color: var(--dim); margin-top: 18px; font-variant-numeric: tabular-nums; }
 
   /* exercise picker */
-  #picker, #editor, #cardio, #logflow, #foodsheet, #authsheet { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: flex-end; justify-content: center; }
+  #picker, #editor, #cardio, #logflow, #foodsheet, #authsheet, #daysheet { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: flex-end; justify-content: center; }
   .sync-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
   .sync-row #sync-status b { color: var(--text); font-weight: 600; }
   .auth-msg { margin-top: 12px; font-size: 13px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
@@ -369,6 +369,62 @@
   .flow-target { font-size: 13px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
   .flow-last { font-size: 13px; color: var(--muted); margin-top: 8px; }
   .flow-last b { color: var(--text); font-weight: 700; }
+  /* --- day picking --- */
+  .day-chips { display: flex; gap: 6px; margin-top: 6px; }
+  .day-chip { appearance: none; flex: 1; min-width: 0; height: 42px; border-radius: 11px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--muted); font-family: var(--font-ui); font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; transition: background .12s, color .12s; }
+  .day-chip.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+  .lib-days { color: var(--text); font-weight: 700; }
+  .lib-nodays { color: var(--orange); font-weight: 600; }
+  .lib-act-right { display: flex; gap: 16px; align-items: center; }
+  .btn-mini:disabled, .btn-ghost:disabled { opacity: 0.7; cursor: default; }
+  /* --- week grid rows are tappable --- */
+  button.wkc-row { position: relative; appearance: none; width: 100%; background: transparent; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 12px 6px; margin: 0 -6px; width: calc(100% + 12px); border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+  button.wkc-row::before { content: ""; position: absolute; left: 6px; right: 6px; top: 0; height: 1px; background: var(--line); }
+  button.wkc-row.now::before, button.wkc-row.now + button.wkc-row::before { background: transparent; }
+  button.wkc-row:active { background: var(--surface-2); }
+  button.wkc-row.now { background: rgba(233,233,236,0.05); }
+  .wkc-head .wkc-chev, .wkc-chev { width: 16px; flex-shrink: 0; color: var(--dim); display: inline-flex; justify-content: flex-end; }
+  .wkc-chev .ic { width: 15px; height: 15px; }
+  .wkc-item { font-size: 14px; font-weight: 700; color: var(--text); }
+  .wkc-item.fr { color: var(--green); }
+  .wkc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 11.5px; color: var(--muted); }
+  .wkc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .lg { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+  .lg.lift { background: var(--text); } .lg.fr { background: var(--green); } .lg.hi { background: var(--orange); } .lg.lo { background: var(--blue); }
+  .today-item.fr { color: var(--green); }
+  .today-edit { appearance: none; background: none; border: 0; color: var(--muted); font-family: var(--font-ui); font-size: 13px; font-weight: 600; margin-top: 12px; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  /* --- day sheet --- */
+  .ds-intro { font-size: 13.5px; color: var(--muted); margin: -2px 0 4px; }
+  .ds-group { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); font-weight: 700; margin: 18px 0 8px; }
+  .ds-row { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 13px; padding: 13px 14px; margin-bottom: 8px; font-family: var(--font-ui); color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .12s; }
+  .ds-row.on { border-color: var(--ink); }
+  .ds-check { width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; border: 2px solid var(--line-2); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; color: var(--on-ink); }
+  .ds-row.on .ds-check { background: var(--ink); border-color: var(--ink); }
+  .ds-main { display: flex; flex-direction: column; min-width: 0; }
+  .ds-title { font-size: 15.5px; font-weight: 700; }
+  .ds-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ds-empty { font-size: 13px; color: var(--dim); padding: 2px 2px 6px; }
+  /* --- frisbee page --- */
+  .fr-today-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+  .fr-today-row + .fr-today-row { border-top: 1px solid var(--line); }
+  .fr-today-main { min-width: 0; }
+  .fr-today-name { font-size: 18px; font-weight: 800; color: var(--green); }
+  .fr-today-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .fr-rec { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; }
+  .fr-rec + .fr-rec { border-top: 1px solid var(--line); }
+  .fr-rec-main { min-width: 0; }
+  .fr-rec-name { font-size: 15px; font-weight: 700; }
+  .fr-rec-sub { font-size: 12.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* --- practice & track --- */
+  .sess-item { padding: 12px 0; }
+  .sess-item + .sess-item { border-top: 1px solid var(--line); }
+  .sess-load { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  input.act-mi { width: 64px; min-height: 36px; padding: 4px 6px; border-radius: 9px; font-size: 14px; font-weight: 700; }
+  .chip-btn.chip-feature { border-color: var(--green); color: var(--green); font-weight: 700; }
+  .sess-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  /* --- toast --- */
+  .toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(10px); background: var(--ink); color: var(--on-ink); font-family: var(--font-ui); font-size: 14px; font-weight: 700; padding: 10px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); opacity: 0; transition: opacity .2s, transform .2s; z-index: 200; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .flow-prog { height: 5px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 2px 0 14px; }
   .flow-prog-fill { height: 100%; background: var(--ink); border-radius: 999px; transition: width 0.2s ease; }
   .flow-lastrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
@@ -462,7 +518,6 @@
 
     <!-- ============ FRISBEE ============ -->
     <section class="page" id="page-frisbee">
-      <p class="eyebrow">Frisbee workouts</p>
       <div id="frisbee-lib"></div>
     </section>
 
@@ -512,7 +567,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v4.9</div>
+      <div id="version">v5.1</div>
     </footer>
   </div>
 
@@ -530,6 +585,7 @@
   <div id="logflow"></div>
   <div id="foodsheet"></div>
   <div id="authsheet"></div>
+  <div id="daysheet"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -749,6 +805,7 @@ if (!run || typeof run !== "object") run = { goals: {}, runs: [] };
 if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = [];
 if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {};
 if (!Array.isArray(run.activities)) run.activities = [];
+normActs();
 const saveRun = () => { Store.save(K_RUN, run); touchLocal(); };
 const K_CUSTEX = "ironlog.custex";
 let custEx = Store.load(K_CUSTEX); if (!Array.isArray(custEx)) custEx = [];
@@ -764,6 +821,7 @@ const WCATS = [["strength", "Strength"], ["frisbee", "Frisbee"]];
 function wcatLabel(k) { const f = WCATS.find(c => c[0] === k); return f ? f[1] : "Strength"; }
 let planCatFilter = "strength";
 let splitsOpen = false;
+let daySheetDow = null, newActDays = [], toastTimer = null;
 let flowOpen = false, flowWid = null, flowIds = [], flowIdx = 0, flowWeightStr = "", flowRepsStr = "", flowUnit = "lb";
 let flowCMinStr = "", flowCDistStr = "", flowCUnit = "mi", flowCCalStr = "", flowCHrStr = "";
 const expandedSet = new Set();
@@ -943,21 +1001,17 @@ function workoutCardHTML(w) {
 function startPromptHTML(hasToday) {
   const ap = activePlan();
   const tIdx = weekdayMon(todayISO());
-  const todayId = (ap && Array.isArray(ap.schedule)) ? ap.schedule[tIdx] : null;
-  const todayD = todayId && ap ? ap.days.find(x => x.id === todayId) : null;
-  let html = '<div class="card pad"><div class="start-title">' + (hasToday ? "Log another workout" : "Log a workout") + '</div>';
-  if (todayD && !hasToday) {
-    html += '<button class="start-today-btn" data-action="log-plan" data-did="' + todayD.id + '"><span class="stb-lbl">Today\u2019s workout \u00b7 tap to start</span><span class="stb-name">' + esc(todayD.name) + '</span>' + (todayD.desc ? '<span class="stb-desc">' + esc(todayD.desc) + '</span>' : '') + '</button>';
+  const strengthDays = ap ? ap.days.filter(d => (d.cat || "strength") === "strength") : [];
+  const todayS = dayWorkouts(tIdx).filter(d => (d.cat || "strength") === "strength");
+  let html = '<div class="card pad"><div class="start-title">' + (hasToday ? "Log another strength workout" : "Log a strength workout") + '</div>';
+  if (todayS.length && !hasToday) {
+    html += todayS.map(d => '<button class="start-today-btn" data-action="log-plan" data-did="' + d.id + '"><span class="stb-lbl">Today \u00b7 tap to start</span><span class="stb-name">' + esc(d.name) + '</span>' + (d.desc ? '<span class="stb-desc">' + esc(d.desc) + '</span>' : '') + '</button>').join("");
   }
-  if (plan.days.length) {
-    html += '<div class="start-sub" style="margin-top:' + (todayD && !hasToday ? 16 : 2) + 'px;">' + (todayD && !hasToday ? "Or pick another:" : "Pick a workout to start:") + '</div>';
-    WCATS.forEach(c => {
-      const inCat = plan.days.filter(d => (d.cat || "strength") === c[0]);
-      if (!inCat.length) return;
-      html += '<div class="start-grp">' + c[1] + '</div><div class="chips">' + inCat.map(d => '<button class="chip-btn" data-action="log-plan" data-did="' + d.id + '">' + esc(workoutShort(d)) + '</button>').join("") + '</div>';
-    });
+  const others = strengthDays.filter(d => !todayS.some(t => t.id === d.id));
+  if (strengthDays.length) {
+    if (others.length) html += '<div class="start-sub" style="margin-top:' + (todayS.length && !hasToday ? 16 : 2) + 'px;">' + (todayS.length && !hasToday ? "Or pick another:" : "Pick a workout to start:") + '</div><div class="chips">' + others.map(d => '<button class="chip-btn" data-action="log-plan" data-did="' + d.id + '">' + esc(d.name) + '</button>').join("") + '</div>';
   } else {
-    html += '<div class="start-sub">No workouts yet \u2014 build one below, or on the Frisbee tab.</div>';
+    html += '<div class="start-sub">No strength workouts yet \u2014 make one below under Strength workouts.</div>';
   }
   html += '<div class="start-sub" style="margin-top:14px;">Or start a blank one:</div><div class="inline-row"><input type="text" class="start-custom" placeholder="Name (optional)"><button class="btn-save" data-action="start-blank">Blank</button></div></div>';
   return html;
@@ -978,7 +1032,8 @@ function planExHTML(d, pe) {
 function workoutShort(d) { return d ? d.name : ""; }
 function planDayHTML(d) {
   const open = planExpanded.has(d.id);
-  const rows = d.exercises.length ? d.exercises.map(pe => planExHTML(d, pe)).join("") : '<div class="empty small">None yet \u2014 a description is enough for team workouts.</div>';
+  const isFr = (d.cat || "strength") === "frisbee";
+  const rows = d.exercises.length ? d.exercises.map(pe => planExHTML(d, pe)).join("") : '<div class="empty small">' + (isFr ? "None needed \u2014 a description is enough for team workouts." : "No exercises yet \u2014 tap Add exercise below.") + '</div>';
   let rLow = 0, rHigh = 0, tSets = 0, cMin = 0;
   d.exercises.forEach(pe => { if (pe.kind === "cardio") { cMin += (pe.minutes || 0); return; } tSets += (pe.sets || 0); if (pe.toFailure) return; const hi = pe.repMax || pe.reps; rLow += (pe.sets || 0) * pe.reps; rHigh += (pe.sets || 0) * hi; });
   const repsStr = rHigh > rLow ? (rLow + "-" + rHigh) : ("" + rLow);
@@ -987,31 +1042,22 @@ function planDayHTML(d) {
   if (cMin > 0) vParts.push(cMin + " min");
   const volumeStr = vParts.join(" \u00b7 ");
   const cnt = d.exercises.length;
-  const sumTxt = d.desc && d.desc.trim() ? esc(d.desc.trim()) : (cnt ? (cnt + (cnt === 1 ? " exercise" : " exercises") + (volumeStr ? " \u00b7 " + volumeStr : "")) : "Tap to add details");
+  const detail = d.desc && d.desc.trim() ? esc(d.desc.trim()) : (cnt ? (cnt + (cnt === 1 ? " exercise" : " exercises") + (volumeStr ? " \u00b7 " + volumeStr : "")) : "");
+  const wdays = workoutDays(d.id), dl = daysLabel(wdays);
+  const sumTxt = dl ? '<span class="lib-days">' + dl + '</span>' + (detail ? " \u00b7 " + detail : "") : '<span class="lib-nodays">No days yet</span>' + (detail ? " \u00b7 " + detail : " \u00b7 tap to set up");
   const row = '<div class="lib-row" data-action="pd-toggle" data-did="' + d.id + '"><div class="lib-main"><div class="lib-name">' + esc(d.name) + '</div><div class="lib-sum">' + sumTxt + '</div></div><span class="pd-caret' + (open ? " open" : "") + '">' + SVG.caret + '</span></div>';
   if (!open) return '<div class="wk-card lib-card">' + row + '</div>';
   const total = cnt ? '<div class="wk-total">Total \u00b7 ' + volumeStr + '</div>' : "";
   const body = '<div class="lib-body">' +
     '<div class="pd-field"><div class="pick-lbl">Name</div><input type="text" class="plan-day-name lib-name-in" data-action="rename-day" data-did="' + d.id + '" value="' + esc(d.name) + '"></div>' +
-    '<div class="pd-field"><div class="pick-lbl">Description <span class="opt">(opt)</span></div><input type="text" class="pd-desc" data-did="' + d.id + '" value="' + esc(d.desc || "") + '" placeholder="e.g. 3 x 4 min on / 4 min off"></div>' +
+    '<div class="pd-field"><div class="pick-lbl">Days <span class="opt">\u00b7 tap to toggle</span></div>' + dayChipsHTML(wdays, "wk-day", 'data-did="' + d.id + '"') + '</div>' +
+    '<div class="pd-field"><div class="pick-lbl">Description <span class="opt">(opt)</span></div><input type="text" class="pd-desc" data-did="' + d.id + '" value="' + esc(d.desc || "") + '" placeholder="' + (isFr ? 'e.g. 3 x 4 min on / 4 min off' : 'e.g. Heavy day \u00b7 focus on bench') + '"></div>' +
     '<div class="pick-lbl" style="margin-top:4px;">Exercises <span class="opt">(opt)</span></div>' +
     '<div class="plan-ex-list" data-did="' + d.id + '">' + rows + '</div>' + total +
     '<button class="btn-ghost wide" data-action="open-picker" data-did="' + d.id + '" style="margin-top:8px;">+ Add exercise</button>' +
-    '<div class="lib-actions"><button class="link-btn" data-action="dup-day" data-did="' + d.id + '">Duplicate</button><button class="link-btn danger" data-action="del-day" data-did="' + d.id + '">' + SVG.trash + ' Delete</button></div>' +
+    '<div class="lib-actions">' + (((d.cat || "strength") === "frisbee") ? (frisbeeDoneToday(d.id) ? '<button class="btn-mini gray" disabled>Done today \u2713</button>' : '<button class="btn-mini save" data-action="fr-log" data-did="' + d.id + '">Log today</button>') : '<button class="btn-mini save" data-action="lib-start" data-did="' + d.id + '">Start now</button>') + '<span class="lib-act-right"><button class="link-btn" data-action="dup-day" data-did="' + d.id + '">Duplicate</button><button class="link-btn danger" data-action="del-day" data-did="' + d.id + '">' + SVG.trash + ' Delete</button></span></div>' +
     '</div>';
   return '<div class="wk-card lib-card open">' + row + body + '</div>';
-}
-function weeklyPlanHTML() {
-  const rows = DOW.map(function (dn, i) {
-    let opts = '<option value=""' + (plan.schedule[i] ? "" : " selected") + '>Rest day</option>';
-    WCATS.forEach(function (c) {
-      const inCat = plan.days.filter(d => (d.cat || "strength") === c[0]);
-      if (!inCat.length) return;
-      opts += '<optgroup label="' + c[1] + '">' + inCat.map(function (d) { const lbl = d.name; return '<option value="' + d.id + '"' + (plan.schedule[i] === d.id ? " selected" : "") + '>' + esc(lbl) + '</option>'; }).join("") + '</optgroup>';
-    });
-    return '<div class="week-row"><span class="week-dow">' + dn + '</span><select class="week-sel" data-dow="' + i + '">' + opts + '</select></div>';
-  }).join("");
-  return '<div class="card pad week-card">' + rows + '</div>';
 }
 function splitListHTML() {
   if (!splitsOpen) {
@@ -1023,32 +1069,49 @@ function splitListHTML() {
     const right = isActive ? '<span class="split-active">Active</span>' : '<button class="btn-mini gray" data-action="activate-split" data-pid="' + p.id + '">Activate</button>';
     return '<div class="split-row"><input type="text" class="split-name" data-action="rename-split" data-pid="' + p.id + '" value="' + esc(p.name) + '">' + right + '<button class="icon-btn danger" data-action="del-split" data-pid="' + p.id + '" aria-label="Delete split">' + SVG.trash + '</button></div>';
   }).join("");
-  const presets = Object.keys(SPLITS).map(n => '<button class="chip-btn" data-action="split-preset" data-split="' + esc(n) + '">' + esc(n) + '</button>').join("") + '<button class="chip-btn" data-action="new-split">Empty</button>';
+  const presets = '<button class="chip-btn chip-feature" data-action="split-hybrid">★ Marathon + Frisbee</button>' + Object.keys(SPLITS).map(n => '<button class="chip-btn" data-action="split-preset" data-split="' + esc(n) + '">' + esc(n) + '</button>').join("") + '<button class="chip-btn" data-action="new-split">Empty</button>';
   return '<div class="card pad"><div class="split-headrow"><div class="week-title" style="margin-bottom:0;">My splits</div><button class="btn-mini gray" data-action="splits-toggle">Done</button></div>' + rows + '<div class="pick-lbl" style="margin-top:14px;">New split</div><div class="chips">' + presets + '</div></div>';
 }
 function createSplitHTML() {
   return '<div class="card pad"><div class="start-title">Create a split</div><div class="start-sub">Pick a template to scaffold a sample week, or start from scratch. You can save more than one split and switch between them anytime.</div><div class="chips">' +
+    '<button class="chip-btn chip-feature" data-action="split-hybrid">★ Marathon + Frisbee</button>' +
     Object.keys(SPLITS).map(n => '<button class="chip-btn" data-action="split-preset" data-split="' + esc(n) + '">' + esc(n) + '</button>').join("") +
     '</div><button class="btn-ghost wide" data-action="new-split" style="margin-top:14px;">Start from scratch</button></div>';
 }
+function libListHTML(cat) {
+  const ap = activePlan(); const inCat = ap.days.filter(d => (d.cat || "strength") === cat);
+  return '<button class="btn-ghost wide lib-add" data-action="add-day" data-cat="' + cat + '">+ New ' + wcatLabel(cat).toLowerCase() + ' workout</button>' +
+    (inCat.length ? '<div class="lib-count">' + inCat.length + (inCat.length === 1 ? " workout" : " workouts") + ' \u00b7 tap one to edit or pick its days</div>' + inCat.map(planDayHTML).join("") : '<div class="empty small">No ' + wcatLabel(cat).toLowerCase() + ' workouts yet \u2014 tap the button above to make your first.</div>');
+}
 function renderLib(cat, boxId) {
   const box = $(boxId); if (!box) return;
-  const ap = activePlan();
-  if (!ap) { box.innerHTML = '<div class="empty small">Set up a split on the Week tab first, then build ' + wcatLabel(cat).toLowerCase() + ' workouts here.</div>'; return; }
-  const inCat = ap.days.filter(d => (d.cat || "strength") === cat);
-  box.innerHTML = '<button class="btn-ghost wide lib-add" data-action="add-day" data-cat="' + cat + '">+ New ' + wcatLabel(cat).toLowerCase() + ' workout</button>' +
-    (inCat.length ? '<div class="lib-count">' + inCat.length + (inCat.length === 1 ? " workout" : " workouts") + ' \u00b7 tap one to edit</div>' + inCat.map(planDayHTML).join("") : '<div class="empty small">No ' + wcatLabel(cat).toLowerCase() + ' workouts yet \u2014 tap the button above to make your first.</div>');
+  if (!activePlan()) { box.innerHTML = '<div class="empty small">Set up a split on the Week tab first, then build ' + wcatLabel(cat).toLowerCase() + ' workouts here.</div>'; return; }
+  box.innerHTML = libListHTML(cat);
 }
 function renderStrengthLib() { renderLib("strength", "strength-lib"); }
-function renderFrisbeeLib() { renderLib("frisbee", "frisbee-lib"); }
+function renderFrisbeeLib() {
+  const box = $("frisbee-lib"); if (!box) return;
+  if (!activePlan()) { box.innerHTML = '<div class="empty small">Set up a split on the Week tab first, then build team workouts here.</div>'; return; }
+  const tIdx = weekdayMon(todayISO());
+  const todayF = dayWorkouts(tIdx).filter(d => (d.cat || "strength") === "frisbee");
+  let h = "";
+  if (todayF.length) {
+    h += '<div class="card pad today-card"><div class="today-head">Today \u00b7 ' + dowLong(tIdx) + '</div><div class="fr-today-list">' + todayF.map(d => { const done = frisbeeDoneToday(d.id); return '<div class="fr-today-row"><div class="fr-today-main"><div class="fr-today-name">' + esc(d.name) + '</div>' + (d.desc ? '<div class="fr-today-desc">' + esc(d.desc) + '</div>' : '') + '</div><button class="btn-mini ' + (done ? "gray" : "save") + '" data-action="fr-log" data-did="' + d.id + '"' + (done ? " disabled" : "") + '>' + (done ? "Done \u2713" : "Mark done") + '</button></div>'; }).join("") + '</div></div>';
+  }
+  h += '<p class="eyebrow" style="margin-top:' + (todayF.length ? 22 : 0) + 'px;">Team workouts</p>' + libListHTML("frisbee");
+  const recent = workouts.filter(w => w.cat === "frisbee").sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts || 0) - (a.ts || 0))).slice(0, 12);
+  h += '<p class="eyebrow" style="margin-top:22px;">Recent sessions</p>' + (recent.length ? '<div class="card pad">' + recent.map(w => '<div class="fr-rec"><div class="fr-rec-main"><div class="fr-rec-name">' + esc(w.type || "Session") + '</div><div class="fr-rec-sub">' + fmtShort(w.date) + (w.note ? ' \u00b7 ' + esc(w.note) : '') + '</div></div><button class="icon-btn danger" data-action="fr-del" data-wid="' + w.id + '" aria-label="Delete">' + SVG.trash + '</button></div>').join("") + '</div>' : '<div class="empty small">Nothing logged yet \u2014 tap \u201cMark done\u201d after a session.</div>');
+  box.innerHTML = h;
+}
 function renderPlan() { renderStrengthLib(); renderFrisbeeLib(); renderWeek(); }
 
 /* ---- render ---- */
 function renderStats() {
-  $("stat-total").textContent = workouts.length;
-  $("stat-ex").textContent = workouts.reduce((n, w) => n + w.entries.length, 0);
+  const sw = workouts.filter(w => w.cat !== "frisbee");
+  $("stat-total").textContent = sw.length;
+  $("stat-ex").textContent = sw.reduce((n, w) => n + w.entries.length, 0);
   const sow = startOfWeekISO();
-  $("stat-week").textContent = workouts.filter(w => w.date >= sow).length;
+  $("stat-week").textContent = sw.filter(w => w.date >= sow).length;
 }
 function renderTop() {
   const names = [...new Set(allEntries().map(e => e.name))].sort();
@@ -1065,8 +1128,8 @@ function renderCards() {
 }
 function renderHistory() {
   const act = activeWorkout();
-  const all = workouts.filter(w => w !== act).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts || 0) - (a.ts || 0)));
-  $("history-content").innerHTML = all.length ? all.map(workoutCardHTML).join("") : '<div class="empty">No workouts logged yet. Finish a workout and it\u2019ll show up here.</div>';
+  const all = workouts.filter(w => w !== act && w.cat !== "frisbee").sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts || 0) - (a.ts || 0)));
+  $("history-content").innerHTML = all.length ? all.map(workoutCardHTML).join("") : '<div class="empty">No strength workouts logged yet. Finish one and it\u2019ll show up here.</div>';
 }
 function refreshCards() { renderCards(); renderHistory(); }
 function renderBody() {
@@ -1110,12 +1173,7 @@ function renderChart() {
 }
 function renderWeek() {
   let h = todayCardHTML() + weekCombinedHTML();
-  if (plans.length === 0) { h += createSplitHTML(); }
-  else {
-    h += splitListHTML();
-    const ap = activePlan();
-    if (ap) h += '<p class="eyebrow" style="margin-top:24px;">' + esc(ap.name) + ' \u2014 your week</p>' + weeklyPlanHTML();
-  }
+  h += plans.length === 0 ? createSplitHTML() : splitListHTML();
   $("week-content").innerHTML = h;
 }
 function renderAll() { renderStats(); renderTop(); renderCards(); renderHistory(); renderStrengthLib(); renderFrisbeeLib(); renderBody(); renderChartSelect(); renderChart(); renderRun(); renderWeek(); }
@@ -1192,26 +1250,112 @@ function delEntry(id) {
 
 /* ---- plan actions ---- */
 function activePlan() { return plans.find(p => p.id === activePlanId) || null; }
+function emptyWeek() { return [[], [], [], [], [], [], []]; }
+function normalizeSchedule(p) { if (!p) return; if (!Array.isArray(p.schedule)) p.schedule = emptyWeek(); for (let i = 0; i < 7; i++) { const v = p.schedule[i]; p.schedule[i] = Array.isArray(v) ? v.filter(Boolean) : (v ? [v] : []); } }
+function schedIds(i) { const ap = activePlan(); if (!ap) return []; normalizeSchedule(ap); return ap.schedule[i]; }
+function dayWorkouts(i) { const ap = activePlan(); if (!ap) return []; return schedIds(i).map(id => ap.days.find(x => x.id === id)).filter(Boolean); }
+function workoutDays(did) { const out = []; for (let i = 0; i < 7; i++) if (schedIds(i).indexOf(did) >= 0) out.push(i); return out; }
+function toggleWorkoutDay(did, i) { const ap = activePlan(); if (!ap || i == null) return; normalizeSchedule(ap); const arr = ap.schedule[i]; const k = arr.indexOf(did); if (k >= 0) arr.splice(k, 1); else arr.push(did); savePlan(); }
+function normActs() { run.activities.forEach(a => { if (!Array.isArray(a.days)) a.days = (typeof a.dow === "number") ? [a.dow] : []; }); }
+function actDays(a) { return Array.isArray(a.days) ? a.days : ((typeof a.dow === "number") ? [a.dow] : []); }
+function toggleActDay(id, i) { const a = run.activities.find(x => x.id === id); if (!a || i == null) return; if (!Array.isArray(a.days)) a.days = actDays(a).slice(); const k = a.days.indexOf(i); if (k >= 0) a.days.splice(k, 1); else a.days.push(i); a.days.sort((x, y) => x - y); saveRun(); }
+function dowLong(i) { return ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i]; }
+function dayChipsHTML(sel, action, attr) { const L = ["M", "T", "W", "T", "F", "S", "S"]; return '<div class="day-chips">' + L.map((l, i) => { const on = sel.indexOf(i) >= 0; return '<button type="button" class="day-chip' + (on ? " on" : "") + '" data-action="' + action + '" ' + attr + ' data-dow="' + i + '" aria-label="' + DOW[i] + '" aria-pressed="' + on + '">' + l + '</button>'; }).join("") + '</div>'; }
+function daysLabel(sel) { if (!sel.length) return ""; if (sel.length === 7) return "Every day"; return sel.slice().sort((a, b) => a - b).map(i => DOW[i]).join(" \u00b7 "); }
+function frisbeeDoneToday(did) { const t = todayISO(); return workouts.some(w => w.cat === "frisbee" && w.src === did && w.date === t); }
+function toast(msg) { let el = document.getElementById("toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; document.body.appendChild(el); } el.textContent = msg; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 1800); }
+function logFrisbee(did) {
+  const ap = activePlan(); const d = ap && ap.days.find(x => x.id === did); if (!d) return;
+  if (frisbeeDoneToday(did)) { toast(d.name + " is already logged today"); return; }
+  const exs = (d.exercises || []).map(e => e.name).join(", ");
+  const note = [(d.desc || "").trim(), exs].filter(Boolean).join(" \u00b7 ");
+  workouts.push({ id: uid(), date: todayISO(), type: d.name, entries: [], done: true, cat: "frisbee", src: d.id, ts: Date.now(), note: note });
+  save(); renderAll(); toast("Logged " + d.name + " \u2713");
+}
+function openDaySheet(i) { daySheetDow = i; renderDaySheet(); }
+function closeDaySheet() { daySheetDow = null; renderDaySheet(); }
+function renderDaySheet() {
+  const box = $("daysheet"); if (!box) return;
+  if (daySheetDow == null) { box.style.display = "none"; box.innerHTML = ""; return; }
+  box.style.display = "flex";
+  const i = daySheetDow, ap = activePlan(), ids = schedIds(i);
+  const row = (on, action, attr, title, sub) => '<button type="button" class="ds-row' + (on ? " on" : "") + '" data-action="' + action + '" ' + attr + '><span class="ds-check">' + (on ? "\u2713" : "") + '</span><span class="ds-main"><span class="ds-title">' + title + '</span>' + (sub ? '<span class="ds-sub">' + sub + '</span>' : '') + '</span></button>';
+  let h = '<div class="pick-head"><span style="width:34px"></span><div class="pick-title">' + dowLong(i) + '</div><button class="icon-btn" data-action="ds-close" aria-label="Close">' + SVG.close + '</button></div><div class="ds-intro">Tap everything you\u2019re doing on ' + dowLong(i) + '. You can pick more than one.</div>';
+  WCATS.forEach(c => {
+    const list = ap ? ap.days.filter(d => (d.cat || "strength") === c[0]) : [];
+    h += '<div class="ds-group">' + c[1] + '</div>';
+    h += list.length ? list.map(d => row(ids.indexOf(d.id) >= 0, "ds-wk", 'data-did="' + d.id + '"', esc(d.name), d.desc ? esc(d.desc) : "")).join("") : '<div class="ds-empty">No ' + c[1].toLowerCase() + ' workouts yet \u2014 make them on the ' + c[1] + ' tab.</div>';
+  });
+  h += '<div class="ds-group">Practice &amp; track</div>';
+  h += run.activities.length ? run.activities.map(a => row(actDays(a).indexOf(i) >= 0, "ds-act", 'data-id="' + a.id + '"', esc(a.name), (a.hi ? "High day" : "Low day") + (a.miles ? " \u00b7 ~" + round1(a.miles) + " mi" : ""))).join("") : '<div class="ds-empty">No practices yet \u2014 add frisbee practice or track on the Run tab.</div>';
+  h += '<button class="btn-primary" data-action="ds-close" style="margin-top:16px;">Done</button>';
+  box.innerHTML = '<div class="pick-panel">' + h + '</div>';
+}
+function onScheduleClick(e) {
+  const btn = e.target.closest("[data-action]"); if (!btn || btn.disabled) return;
+  const a = btn.dataset.action;
+  if (a === "day-open") openDaySheet(+btn.dataset.dow);
+  else if (a === "ds-wk") { toggleWorkoutDay(btn.dataset.did, daySheetDow); renderAll(); renderDaySheet(); }
+  else if (a === "ds-act") { toggleActDay(btn.dataset.id, daySheetDow); renderAll(); renderDaySheet(); }
+  else if (a === "ds-close") closeDaySheet();
+  else if (a === "wk-day") { toggleWorkoutDay(btn.dataset.did, +btn.dataset.dow); renderAll(); }
+  else if (a === "act-day") { toggleActDay(btn.dataset.id, +btn.dataset.dow); renderAll(); }
+  else if (a === "newact-day") { const i = +btn.dataset.dow, k = newActDays.indexOf(i); if (k >= 0) newActDays.splice(k, 1); else newActDays.push(i); btn.classList.toggle("on", k < 0); btn.setAttribute("aria-pressed", String(k < 0)); }
+  else if (a === "fr-log") logFrisbee(btn.dataset.did);
+  else if (a === "split-hybrid") { if (plans.some(p => p.name === "Marathon + Frisbee") && !confirm("You already have a \u201cMarathon + Frisbee\u201d split. Make another copy?")) return; applyHybridTemplate(); }
+  else if (a === "fr-del") { if (confirm("Delete this session?")) { workouts = workouts.filter(w => w.id !== btn.dataset.wid); save(); renderAll(); } }
+  else if (a === "lib-start") { if (activeWorkout() && !confirm("You have a workout in progress. Finish it and start this one?")) return; logWorkoutFromPlan(btn.dataset.did); setTab("strength"); }
+}
 function loadPlanStructure(v) {
   if (v && Array.isArray(v.plans)) { plans = v.plans; activePlanId = v.activeId; }
   else if (v && Array.isArray(v.days)) { plans = [{ id: uid(), name: v.splitName || "My split", days: v.days, schedule: Array.isArray(v.schedule) ? v.schedule : [null, null, null, null, null, null, null] }]; activePlanId = plans[0].id; }
-  plans.forEach(p => { if (!Array.isArray(p.schedule)) p.schedule = [null, null, null, null, null, null, null]; });
+  plans.forEach(normalizeSchedule);
   if (!activePlanId && plans[0]) activePlanId = plans[0].id;
-  plan = activePlan() || { id: null, name: "", days: [], schedule: [null, null, null, null, null, null, null] };
+  plan = activePlan() || { id: null, name: "", days: [], schedule: emptyWeek() };
+}
+function applyHybridTemplate() {
+  const mk = (name, cat, desc, days) => ({ d: { id: uid(), name: name, cat: cat, desc: desc, exercises: [] }, days: days });
+  const items = [
+    mk("Pull", "strength", "After the long easy run", [0]),
+    mk("Legs A (heavy)", "strength", "Heavy \u00b7 before practice", [1]),
+    mk("Push", "strength", "", [2]),
+    mk("Legs B (light)", "strength", "Light legs + mobility", [4]),
+    mk("Aerobic 1", "frisbee", "Low day", [2]),
+    mk("Speed sprints", "frisbee", "Flying 20s or 10/20/30 yd starts \u00b7 200\u2013400 yds total", [3]),
+    mk("Short plyos", "frisbee", "Quick plyo circuit after sprints", [3])
+  ];
+  const schedule = emptyWeek();
+  items.forEach(it => it.days.forEach(i => schedule[i].push(it.d.id)));
+  const p = { id: uid(), name: "Marathon + Frisbee", days: items.map(it => it.d), schedule: schedule };
+  plans.push(p); activePlanId = p.id; plan = p; savePlan();
+  // practices: make sure the right days are covered. Only ADDS missing days (never removes days,
+  // never changes your mileage), and never double-books a day another practice already covers.
+  const ensureDays = (word, name, want) => {
+    const list = run.activities.filter(a => (a.name || "").toLowerCase().indexOf(word) >= 0);
+    if (!list.length) { run.activities.push({ id: uid(), name: name, days: want.slice(), miles: 0, hi: true }); return; }
+    const covered = new Set(); list.forEach(a => actDays(a).forEach(d => covered.add(d)));
+    const missing = want.filter(d => !covered.has(d));
+    if (missing.length) { const a = list[0]; a.days = Array.from(new Set(actDays(a).concat(missing))).sort((x, y) => x - y); }
+  };
+  ensureDays("practice", "Frisbee practice", [1, 3, 6]);
+  ensureDays("track", "Track workout", [5]);
+  saveRun();
+  splitsOpen = false; renderAll(); setTab("week"); window.scrollTo({ top: 0, behavior: "auto" });
+  toast("Your week is set up \u2713");
 }
 function applySplit(name) {
   const days = (SPLITS[name] || []).map(n => ({ id: uid(), name: n, exercises: [] }));
-  const schedule = []; for (let i = 0; i < 7; i++) schedule[i] = (i < 6 && days.length) ? days[i % days.length].id : null;
+  const schedule = []; for (let i = 0; i < 7; i++) schedule[i] = (i < 6 && days.length) ? [days[i % days.length].id] : [];
   const p = { id: uid(), name: name, days: days, schedule: schedule };
   plans.push(p); activePlanId = p.id; plan = p; savePlan(); renderAll();
 }
 function newSplit() {
-  const p = { id: uid(), name: "My split", days: [], schedule: [null, null, null, null, null, null, null] };
+  const p = { id: uid(), name: "My split", days: [], schedule: emptyWeek() };
   plans.push(p); activePlanId = p.id; plan = p; savePlan(); renderAll();
   setTimeout(function () { const inputs = document.querySelectorAll(".split-name"); const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.select(); } }, 0);
 }
 function activateSplit(pid) { const p = plans.find(x => x.id === pid); if (!p) return; activePlanId = pid; plan = p; savePlan(); renderAll(); window.scrollTo({ top: 0, behavior: "auto" }); }
-function delSplit(pid) { const p = plans.find(x => x.id === pid); if (!p) return; if (!confirm('Delete the "' + p.name + '" split? Your logged workouts are not affected.')) return; plans = plans.filter(x => x.id !== pid); if (activePlanId === pid) activePlanId = plans[0] ? plans[0].id : null; plan = activePlan() || { id: null, name: "", days: [], schedule: [null, null, null, null, null, null, null] }; savePlan(); renderAll(); }
+function delSplit(pid) { const p = plans.find(x => x.id === pid); if (!p) return; if (!confirm('Delete the "' + p.name + '" split? Your logged workouts are not affected.')) return; plans = plans.filter(x => x.id !== pid); if (activePlanId === pid) activePlanId = plans[0] ? plans[0].id : null; plan = activePlan() || { id: null, name: "", days: [], schedule: emptyWeek() }; savePlan(); renderAll(); }
 function renameSplit(pid, value) { const p = plans.find(x => x.id === pid); if (p) { p.name = value.trim() || "Split"; savePlan(); } }
 function focusWorkoutName(id) { setTimeout(function () { const el = document.querySelector('.plan-day-name[data-did="' + id + '"]'); if (el) { el.focus(); el.select(); el.scrollIntoView({ block: "center", behavior: "smooth" }); } }, 0); }
 function addDay() { if (!plan || !plan.id) return; const nd = { id: uid(), name: "New workout", exercises: [], cat: planCatFilter }; plan.days.unshift(nd); planExpanded.clear(); planExpanded.add(nd.id); savePlan(); renderPlan(); focusWorkoutName(nd.id); }
@@ -1225,7 +1369,7 @@ function dupDay(did) {
   planExpanded.clear(); planExpanded.add(copy.id);
   savePlan(); renderPlan(); focusWorkoutName(copy.id);
 }
-function delDay(did) { const d = plan.days.find(x => x.id === did); if (!d) return; if (!confirm('Delete "' + d.name + '"?')) return; plan.days = plan.days.filter(x => x.id !== did); if (Array.isArray(plan.schedule)) plan.schedule = plan.schedule.map(s => s === did ? null : s); savePlan(); renderPlan(); }
+function delDay(did) { const d = plan.days.find(x => x.id === did); if (!d) return; if (!confirm('Delete "' + d.name + '"?')) return; plan.days = plan.days.filter(x => x.id !== did); normalizeSchedule(plan); plan.schedule = plan.schedule.map(arr => arr.filter(x => x !== did)); savePlan(); renderPlan(); }
 function addPlanEx(did) {
   const d = plan.days.find(x => x.id === did); if (!d) return;
   const nameEl = document.querySelector('.plan-ex-name[data-did="' + did + '"]');
@@ -1278,7 +1422,7 @@ function importData(file) {
       if (data && data.body) { body = Object.assign(body, data.body); if (!Array.isArray(body.weights)) body.weights = []; }
       if (data && data.plan) loadPlanStructure(data.plan);
       if (data && data.food && typeof data.food === "object" && data.food.days) food = data.food;
-      if (data && data.run && typeof data.run === "object") { run = data.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; if (!Array.isArray(run.activities)) run.activities = []; }
+      if (data && data.run && typeof data.run === "object") { run = data.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; if (!Array.isArray(run.activities)) run.activities = []; normActs(); }
       if (data && Array.isArray(data.custEx)) custEx = data.custEx;
       for (const w of workouts) { if (w.done === false && w.date < todayISO()) w.done = true; }
       const tw = activeWorkout(); if (tw) expandedSet.add(tw.id);
@@ -1329,8 +1473,6 @@ function onPlanChange(e) {
   const pc = e.target.closest(".pd-cat"); if (pc) { const d = plan.days.find(x => x.id === pc.dataset.did); if (d) { d.cat = pc.value; planCatFilter = pc.value; savePlan(); renderPlan(); } return; }
   const ab = e.target.closest(".pd-abbr"); if (ab) { const d = plan.days.find(x => x.id === ab.dataset.did); if (d) { d.abbr = ab.value; savePlan(); renderAll(); } return; }
   const de = e.target.closest(".pd-desc"); if (de) { const d = plan.days.find(x => x.id === de.dataset.did); if (d) { d.desc = de.value; savePlan(); renderAll(); } return; }
-  const sel = e.target.closest(".week-sel");
-  if (sel) { const i = +sel.dataset.dow; plan.schedule[i] = sel.value || null; savePlan(); renderWeek(); return; }
   const sp = e.target.closest('[data-action="rename-split"]');
   if (sp) { renameSplit(sp.dataset.pid, sp.value); return; }
   const el = e.target.closest('[data-action="rename-day"]'); if (el) renameDay(el.dataset.did, el.value);
@@ -1615,7 +1757,7 @@ function loadFlowStep() {
 function logWorkoutFromPlan(did) {
   const d = plan.days.find(x => x.id === did); if (!d) return;
   const cur = activeWorkout(); if (cur) cur.done = true;
-  const w = { id: uid(), date: todayISO(), type: d.name, entries: [], done: false, ts: Date.now(), note: (d.desc || "").trim() };
+  const w = { id: uid(), date: todayISO(), type: d.name, entries: [], done: false, ts: Date.now(), note: (d.desc || "").trim(), cat: d.cat || "strength", src: d.id };
   workouts.push(w); expandedSet.add(w.id);
   const ids = [];
   d.exercises.forEach((pe, i) => {
@@ -1915,7 +2057,7 @@ function mondayISO(iso) { const d = new Date(iso + "T00:00:00"); const wd = (d.g
 function weekdayMon(iso) { const d = new Date(iso + "T00:00:00"); return (d.getDay() + 6) % 7; }
 function weekLabel(mon) { const a = new Date(mon + "T00:00:00"); const b = new Date(a); b.setDate(b.getDate() + 6); const f = dt => (dt.getMonth() + 1) + "/" + dt.getDate(); return f(a) + "\u2013" + f(b); }
 function runMilesInWeek(mon) { let s = 0; run.runs.forEach(r => { if (mondayISO(r.date) === mon) s += (r.miles || 0); }); return s; }
-function weekFixedLoad() { let s = 0; run.activities.forEach(a => { s += (a.miles || 0); }); return s; }
+function weekFixedLoad() { let s = 0; run.activities.forEach(a => { s += (a.miles || 0) * actDays(a).length; }); return s; }
 function autoTargets() {
   if (!run.raceDate) return null;
   const thisMon = mondayISO(todayISO());
@@ -1957,56 +2099,50 @@ function parsePace(str) { if (!str) return null; const s = String(str).trim(); i
 function fmtPace(sec) { if (!sec || sec <= 0) return ""; const m = Math.floor(sec / 60); const s = Math.round(sec % 60); return m + ":" + (s < 10 ? "0" + s : s) + " /mi"; }
 function paceDisplay(r) { if (r.paceSec) return fmtPace(r.paceSec); if (r.minutes && r.miles) return paceStr(r.minutes, r.miles); return ""; }
 function todayCardHTML() {
-  const ap = activePlan();
-  const tIdx = weekdayMon(todayISO());
-  const thisMon = mondayISO(todayISO());
-  const liftId = (ap && Array.isArray(ap.schedule)) ? ap.schedule[tIdx] : null;
-  const ld = liftId && ap ? ap.days.find(x => x.id === liftId) : null;
-  const liftName = ld ? workoutShort(ld) : null;
+  const tIdx = weekdayMon(todayISO()), thisMon = mondayISO(todayISO());
+  const wk = dayWorkouts(tIdx);
+  const strength = wk.filter(d => (d.cat || "strength") === "strength");
+  const fris = wk.filter(d => (d.cat || "strength") === "frisbee");
+  const acts = run.activities.filter(a => actDays(a).indexOf(tIdx) >= 0);
   const dp = run.dayPlan[thisMon] || [];
   const miles = (dp[tIdx] != null) ? dp[tIdx] : null;
-  const dayName = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][tIdx];
   const items = [];
-  if (liftName) items.push('<span class="today-item lift">Lift \u00b7 ' + esc(liftName) + '</span>');
-  run.activities.filter(a => a.dow === tIdx).forEach(a => items.push('<span class="today-item ' + (a.hi ? "hi" : "lo") + '">' + esc(a.name) + (a.miles ? ' \u00b7 ~' + round1(a.miles) + ' mi' : '') + '</span>'));
+  strength.forEach(d => items.push('<span class="today-item lift">' + esc(d.name) + '</span>'));
+  fris.forEach(d => items.push('<span class="today-item fr">' + esc(d.name) + (frisbeeDoneToday(d.id) ? ' \u2713' : '') + '</span>'));
+  acts.forEach(a => items.push('<span class="today-item ' + (a.hi ? "hi" : "lo") + '">' + esc(a.name) + '</span>'));
   if (miles != null) items.push('<span class="today-item run">Run \u00b7 ' + round1(miles) + ' mi</span>');
-  const body = items.length ? '<div class="today-items">' + items.join("") + '</div>' : '<div class="today-rest">Rest day \u2014 recover up.</div>';
+  const body = items.length ? '<div class="today-items">' + items.join("") + '</div>' : '<div class="today-rest">Nothing planned \u2014 rest day.</div>';
   const act = activeWorkout();
-  let btn = "";
-  if (act) btn = '<button class="btn-ghost wide" data-action="go-log" style="margin-top:12px;">Continue your workout</button>';
-  else if (liftId) btn = '<button class="btn-primary" data-action="start-today" data-did="' + liftId + '" style="margin-top:12px;">Start ' + esc(liftName) + '</button>';
-  return '<div class="card pad today-card"><div class="today-head">Today \u00b7 ' + dayName + '</div>' + body + btn + '</div>';
+  let btns = "";
+  if (act) btns += '<button class="btn-primary" data-action="go-log" style="margin-top:14px;">Continue your workout</button>';
+  else if (strength.length) btns += '<button class="btn-primary" data-action="start-today" data-did="' + strength[0].id + '" style="margin-top:14px;">Start ' + esc(strength[0].name) + '</button>';
+  fris.forEach(d => { const done = frisbeeDoneToday(d.id); btns += '<button class="btn-ghost wide" data-action="fr-log" data-did="' + d.id + '" style="margin-top:8px;"' + (done ? " disabled" : "") + '>' + (done ? esc(d.name) + " done \u2713" : "Mark " + esc(d.name) + " done") + '</button>'; });
+  return '<div class="card pad today-card"><div class="today-head">Today \u00b7 ' + dowLong(tIdx) + '</div>' + body + btns + '<button type="button" class="today-edit" data-action="day-open" data-dow="' + tIdx + '">Change today\u2019s plan</button></div>';
 }
 function weekCombinedHTML() {
-  const thisMon = mondayISO(todayISO());
-  const ap = activePlan();
-  const sched = (ap && Array.isArray(ap.schedule)) ? ap.schedule : [null, null, null, null, null, null, null];
-  const dp = run.dayPlan[thisMon] || [];
-  const tIdx = weekdayMon(todayISO());
+  const thisMon = mondayISO(todayISO()), dp = run.dayPlan[thisMon] || [], tIdx = weekdayMon(todayISO());
   const rows = DOW.map((dn, i) => {
-    const liftId = sched[i];
-    const ld = liftId && ap ? ap.days.find(x => x.id === liftId) : null;
-    const liftName = ld ? workoutShort(ld) : null;
-    const miles = (dp[i] != null) ? dp[i] : null;
-    const acts = run.activities.filter(a => a.dow === i);
-    const now = i === tIdx;
+    const wk = dayWorkouts(i), acts = run.activities.filter(a => actDays(a).indexOf(i) >= 0);
+    const miles = (dp[i] != null) ? dp[i] : null, now = i === tIdx;
     let mid = "";
-    if (liftName) mid += '<span class="wkc-lift-name">' + esc(liftName) + '</span>';
+    wk.forEach(d => { mid += '<span class="wkc-item' + (((d.cat || "strength") === "frisbee") ? " fr" : "") + '">' + esc(d.name) + '</span>'; });
     acts.forEach(a => { mid += '<span class="wkc-act ' + (a.hi ? "hi" : "lo") + '">' + esc(a.name) + '</span>'; });
     if (!mid) mid = '<span class="wkc-rest">Rest</span>';
     const runCell = '<span class="wkc-run' + (miles != null ? '' : ' wkc-rest') + '">' + (miles != null ? round1(miles) + ' mi' : '\u2014') + '</span>';
-    return '<div class="wkc-row' + (now ? ' now' : '') + '"><span class="wkc-dow">' + dn + (now ? ' \u00b7 today' : '') + '</span><span class="wkc-mid">' + mid + '</span>' + runCell + '</div>';
+    return '<button type="button" class="wkc-row' + (now ? ' now' : '') + '" data-action="day-open" data-dow="' + i + '"><span class="wkc-dow">' + dn + (now ? ' \u00b7 today' : '') + '</span><span class="wkc-mid">' + mid + '</span>' + runCell + '<span class="wkc-chev">' + SVG.caretR + '</span></button>';
   }).join("");
-  return '<div class="card pad"><div class="week-title">This week \u00b7 lifting + running</div><div class="wkc-head"><span class="wkc-dow"></span><span class="wkc-lift wkc-colh">Workout</span><span class="wkc-run wkc-colh">Run</span></div>' + rows + '<div class="wkc-note">Assign workouts to days below \u00b7 set daily miles &amp; sessions on the Run tab.</div></div>';
+  const legend = '<div class="wkc-legend"><span><i class="lg lift"></i>Strength</span><span><i class="lg fr"></i>Frisbee</span><span><i class="lg hi"></i>High day</span><span><i class="lg lo"></i>Low day</span></div>';
+  return '<div class="card pad"><div class="week-title">This week</div><div class="wkc-head"><span class="wkc-dow"></span><span class="wkc-lift wkc-colh">Plan</span><span class="wkc-run wkc-colh">Run</span><span class="wkc-chev"></span></div>' + rows + legend + '<div class="wkc-note">Tap any day to pick what\u2019s on it.</div></div>';
 }
 function sessionsCardHTML() {
-  const list = run.activities.length ? run.activities.slice().sort((a, b) => a.dow - b.dow).map(a => '<div class="sess-row"><span class="sess-info"><b>' + DOW[a.dow] + '</b> \u00b7 ' + esc(a.name) + (a.miles ? ' \u00b7 ~' + round1(a.miles) + ' mi' : '') + ' <span class="sess-tag ' + (a.hi ? "hi" : "lo") + '">' + (a.hi ? "High" : "Low") + '</span></span><button class="icon-btn danger" data-action="act-del" data-id="' + a.id + '" aria-label="Remove">' + SVG.trash + '</button></div>').join("") : '<div class="empty small">No fixed sessions yet. Add frisbee, track, conditioning, speed, etc. \u2014 their estimated miles count as training load so running ramps on top sensibly.</div>';
-  const dowOpts = DOW.map((d, i) => '<option value="' + i + '">' + d + '</option>').join("");
-  const form = '<div class="sess-form"><input type="text" id="act-name" placeholder="e.g. Frisbee practice">' +
-    '<div class="run-form-grid" style="margin-top:8px;"><select class="date-in" id="act-dow">' + dowOpts + '</select><input type="text" class="num" id="act-miles" inputmode="decimal" placeholder="est. mi load"></div>' +
-    '<select class="date-in" id="act-int" style="margin-top:8px;"><option value="low">Low day</option><option value="high">High day</option></select>' +
-    '<button class="btn-ghost wide" data-action="act-add" style="margin-top:8px;">+ Add session</button></div>';
-  return '<div class="card pad" style="margin-top:10px;"><div class="week-title">Fixed weekly sessions</div>' + list + form + '</div>';
+  const first = a => { const d = actDays(a); return d.length ? Math.min.apply(null, d) : 9; };
+  const sorted = run.activities.slice().sort((a, b) => first(a) - first(b));
+  const list = sorted.length ? sorted.map(a => '<div class="sess-item"><div class="sess-top"><span class="sess-info"><b>' + esc(a.name) + '</b> <span class="sess-tag ' + (a.hi ? "hi" : "lo") + '">' + (a.hi ? "High" : "Low") + '</span></span><button class="icon-btn danger" data-action="act-del" data-id="' + a.id + '" aria-label="Remove">' + SVG.trash + '</button></div>' + dayChipsHTML(actDays(a), "act-day", 'data-id="' + a.id + '"') + '<div class="sess-load">Running load <input type="text" class="num act-mi" data-id="' + a.id + '" inputmode="decimal" value="' + (a.miles ? round1(a.miles) : "") + '" placeholder="0"> mi each time</div></div>').join("") : '<div class="empty small">No practices yet. Add frisbee practice, track, etc. \u2014 their miles count toward your weekly load.</div>';
+  const form = '<div class="sess-form"><div class="pick-lbl">Add one</div><input type="text" id="act-name" placeholder="e.g. Frisbee practice">' +
+    '<div class="pick-lbl" style="margin-top:10px;">Which days?</div>' + dayChipsHTML(newActDays, "newact-day", "") +
+    '<div class="run-form-grid" style="margin-top:10px;"><input type="text" class="num" id="act-miles" inputmode="decimal" placeholder="~ mi each"><select class="date-in" id="act-int"><option value="low">Low day</option><option value="high">High day</option></select></div>' +
+    '<button class="btn-ghost wide" data-action="act-add" style="margin-top:10px;">+ Add practice</button></div>';
+  return '<div class="card pad" style="margin-top:10px;"><div class="week-title">Practice &amp; track \u00b7 every week</div>' + list + form + '</div>';
 }
 function renderRun() {
   const thisMon = mondayISO(todayISO());
@@ -2120,18 +2256,19 @@ function onRunClick(e) {
   else if (a === "act-add") {
     const nameEl = document.getElementById("act-name"); const nm = (nameEl ? nameEl.value : "").trim();
     if (!nm) { alert("Name the session (e.g. Frisbee practice)."); return; }
-    const dow = parseInt((document.getElementById("act-dow") || {}).value, 10) || 0;
+    if (!newActDays.length) { alert("Tap at least one day for it."); return; }
     const mEl = document.getElementById("act-miles"); const mi = parseFloat(mEl ? mEl.value : "");
     const intEl = document.getElementById("act-int"); const hi = (intEl && intEl.value === "high");
-    run.activities.push({ id: uid(), dow: dow, name: nm, miles: (Number.isFinite(mi) && mi > 0) ? mi : 0, hi: hi });
-    saveRun(); renderRun();
+    run.activities.push({ id: uid(), days: newActDays.slice().sort((x, y) => x - y), name: nm, miles: (Number.isFinite(mi) && mi > 0) ? mi : 0, hi: hi });
+    newActDays = []; saveRun(); renderAll(); toast("Added " + nm);
   }
-  else if (a === "act-del") { run.activities = run.activities.filter(x => x.id !== btn.dataset.id); saveRun(); renderRun(); }
+  else if (a === "act-del") { if (!confirm("Remove this practice?")) return; run.activities = run.activities.filter(x => x.id !== btn.dataset.id); saveRun(); renderAll(); }
 }
 function onRunChange(e) {
   const t = e.target;
   if (t.id === "run-goal") { const v = parseFloat(t.value); const m = mondayISO(todayISO()); if (Number.isFinite(v) && v > 0) run.goals[m] = v; else delete run.goals[m]; saveRun(); renderRun(); return; }
   if (t.classList.contains("rw-goal")) { const w = t.dataset.week; const v = parseFloat(t.value); if (Number.isFinite(v) && v > 0) run.goals[w] = v; else delete run.goals[w]; saveRun(); renderRun(); return; }
+  if (t.classList.contains("act-mi")) { const a = run.activities.find(x => x.id === t.dataset.id); if (a) { const v = parseFloat(t.value); a.miles = (Number.isFinite(v) && v > 0) ? v : 0; saveRun(); renderAll(); } return; }
   if (t.classList.contains("rwd-mi")) { const w = t.dataset.week; const i = +t.dataset.day; if (!Array.isArray(run.dayPlan[w])) run.dayPlan[w] = [null, null, null, null, null, null, null]; const v = parseFloat(t.value); run.dayPlan[w][i] = (Number.isFinite(v) && v > 0) ? v : null; saveRun(); renderRun(); return; }
 }
 
@@ -2148,7 +2285,7 @@ function applyCloud(p) {
   if (p.body) { body = Object.assign({ heightCm: null, heightUnit: "ft", weightUnit: "lb", goal: "build", weights: [] }, p.body); if (!Array.isArray(body.weights)) body.weights = []; }
   if (p.plan) loadPlanStructure(p.plan);
   if (p.food && p.food.days) food = p.food;
-  if (p.run && typeof p.run === "object") { run = p.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; if (!Array.isArray(run.activities)) run.activities = []; }
+  if (p.run && typeof p.run === "object") { run = p.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; if (!Array.isArray(run.activities)) run.activities = []; normActs(); }
   if (Array.isArray(p.custEx)) custEx = p.custEx;
   for (const w of workouts) { if (w.done === false && w.date < todayISO()) w.done = true; }
   Store.save(K_WORKOUTS, workouts); Store.save(K_BODY, body); Store.save(K_PLAN, plan); Store.save(K_FOOD, food); Store.save(K_RUN, run); Store.save(K_CUSTEX, custEx);
@@ -2268,6 +2405,8 @@ $("foodsheet").addEventListener("click", onFoodClick);
 $("foodsheet").addEventListener("input", onFoodInput);
 $("foodsheet").addEventListener("change", onFoodChange);
 document.body.addEventListener("click", onRunClick);
+document.body.addEventListener("click", onScheduleClick);
+$("daysheet").addEventListener("click", function (e) { if (e.target.id === "daysheet") closeDaySheet(); });
 document.body.addEventListener("change", onRunChange);
 
 document.querySelector(".tabbar").addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); });
