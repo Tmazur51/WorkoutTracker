@@ -418,6 +418,8 @@
   /* --- practice & track --- */
   .sess-item { padding: 12px 0; }
   .sess-item + .sess-item { border-top: 1px solid var(--line); }
+  .sess-note { font-size: 13px; color: var(--muted); padding: 8px 0 2px; }
+  .link-btn.inline { padding: 0; font-size: inherit; display: inline; text-decoration: underline; text-underline-offset: 3px; color: var(--text); }
   .sess-load { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
   input.act-mi { width: 64px; min-height: 36px; padding: 4px 6px; border-radius: 9px; font-size: 14px; font-weight: 700; }
   .chip-btn.chip-feature { border-color: var(--green); color: var(--green); font-weight: 700; }
@@ -571,7 +573,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v5.4</div>
+      <div id="version">v5.5</div>
     </footer>
   </div>
 
@@ -825,7 +827,7 @@ const WCATS = [["strength", "Strength"], ["frisbee", "Frisbee"]];
 function wcatLabel(k) { const f = WCATS.find(c => c[0] === k); return f ? f[1] : "Strength"; }
 let planCatFilter = "strength";
 let splitsOpen = false;
-let daySheetDow = null, newActDays = [], toastTimer = null;
+let daySheetDow = null, newActDays = { practice: [], session: [] }, addOpen = { practice: false, session: false }, toastTimer = null;
 let flowOpen = false, flowWid = null, flowIds = [], flowIdx = 0, flowWeightStr = "", flowRepsStr = "", flowUnit = "lb";
 let flowCMinStr = "", flowCDistStr = "", flowCUnit = "mi", flowCCalStr = "", flowCHrStr = "";
 const expandedSet = new Set();
@@ -1101,10 +1103,12 @@ function renderFrisbeeLib() {
   const tIdx = weekdayMon(todayISO());
   const todayF = dayWorkouts(tIdx).filter(d => (d.cat || "strength") === "frisbee");
   let h = "";
-  if (todayF.length) {
-    h += '<div class="card pad today-card"><div class="today-head">Today \u00b7 ' + dowLong(tIdx) + '</div><div class="fr-today-list">' + todayF.map(d => { const done = frisbeeDoneToday(d.id); return '<div class="fr-today-row"><div class="fr-today-main"><div class="fr-today-name">' + esc(d.name) + '</div>' + (d.desc ? '<div class="fr-today-desc">' + esc(d.desc) + '</div>' : '') + '</div><button class="btn-mini ' + (done ? "gray" : "save") + '" data-action="fr-log" data-did="' + d.id + '"' + (done ? " disabled" : "") + '>' + (done ? "Done \u2713" : "Mark done") + '</button></div>'; }).join("") + '</div></div>';
+  const todayP = run.activities.filter(a => actKind(a) === "practice" && actDays(a).indexOf(tIdx) >= 0);
+  if (todayF.length || todayP.length) {
+    h += '<div class="card pad today-card"><div class="today-head">Today \u00b7 ' + dowLong(tIdx) + '</div><div class="fr-today-list">' + todayP.map(a => '<div class="fr-today-row"><div class="fr-today-main"><div class="fr-today-name">' + esc(a.name) + '</div><div class="fr-today-desc">Practice \u00b7 ' + (a.hi ? "High day" : "Low day") + (a.miles ? ' \u00b7 ~' + round1(a.miles) + ' mi' : '') + '</div></div></div>').join("") + todayF.map(d => { const done = frisbeeDoneToday(d.id); return '<div class="fr-today-row"><div class="fr-today-main"><div class="fr-today-name">' + esc(d.name) + '</div>' + (d.desc ? '<div class="fr-today-desc">' + esc(d.desc) + '</div>' : '') + '</div><button class="btn-mini ' + (done ? "gray" : "save") + '" data-action="fr-log" data-did="' + d.id + '"' + (done ? " disabled" : "") + '>' + (done ? "Done \u2713" : "Mark done") + '</button></div>'; }).join("") + '</div></div>';
   }
-  h += '<p class="eyebrow" style="margin-top:' + (todayF.length ? 22 : 0) + 'px;">Team workouts</p>' + libListHTML("frisbee");
+  h += '<p class="eyebrow" style="margin-top:' + ((todayF.length || todayP.length) ? 22 : 0) + 'px;">Practices</p><div class="card pad"><div class="start-sub" style="margin:-2px 0 4px;">Your weekly team practices. They show on your week and count toward your running miles.</div>' + sessionsBlockHTML("practice") + '</div>';
+  h += '<p class="eyebrow" style="margin-top:22px;">Team workouts</p>' + libListHTML("frisbee");
   const recent = workouts.filter(w => w.cat === "frisbee").sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts || 0) - (a.ts || 0))).slice(0, 12);
   h += '<p class="eyebrow" style="margin-top:22px;">Recent sessions</p>' + (recent.length ? '<div class="card pad">' + recent.map(w => '<div class="fr-rec"><div class="fr-rec-main"><div class="fr-rec-name">' + esc(w.type || "Session") + '</div><div class="fr-rec-sub">' + fmtShort(w.date) + (w.note ? ' \u00b7 ' + esc(w.note) : '') + '</div></div><button class="icon-btn danger" data-action="fr-del" data-wid="' + w.id + '" aria-label="Delete">' + SVG.trash + '</button></div>').join("") + '</div>' : '<div class="empty small">Nothing logged yet \u2014 tap \u201cMark done\u201d after a session.</div>');
   box.innerHTML = h;
@@ -1262,7 +1266,8 @@ function schedIds(i) { const ap = activePlan(); if (!ap) return []; normalizeSch
 function dayWorkouts(i) { const ap = activePlan(); if (!ap) return []; return schedIds(i).map(id => ap.days.find(x => x.id === id)).filter(Boolean); }
 function workoutDays(did) { const out = []; for (let i = 0; i < 7; i++) if (schedIds(i).indexOf(did) >= 0) out.push(i); return out; }
 function toggleWorkoutDay(did, i) { const ap = activePlan(); if (!ap || i == null) return; normalizeSchedule(ap); const arr = ap.schedule[i]; const k = arr.indexOf(did); if (k >= 0) arr.splice(k, 1); else arr.push(did); savePlan(); }
-function normActs() { run.activities.forEach(a => { if (!Array.isArray(a.days)) a.days = (typeof a.dow === "number") ? [a.dow] : []; }); }
+function normActs() { run.activities.forEach(a => { if (!Array.isArray(a.days)) a.days = (typeof a.dow === "number") ? [a.dow] : []; if (a.kind !== "practice" && a.kind !== "session") a.kind = /practice/i.test(a.name || "") ? "practice" : "session"; }); }
+function actKind(a) { return a.kind === "practice" ? "practice" : "session"; }
 function actDays(a) { return Array.isArray(a.days) ? a.days : ((typeof a.dow === "number") ? [a.dow] : []); }
 function toggleActDay(id, i) { const a = run.activities.find(x => x.id === id); if (!a || i == null) return; if (!Array.isArray(a.days)) a.days = actDays(a).slice(); const k = a.days.indexOf(i); if (k >= 0) a.days.splice(k, 1); else a.days.push(i); a.days.sort((x, y) => x - y); saveRun(); }
 function dowLong(i) { return ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i]; }
@@ -1289,11 +1294,14 @@ function renderDaySheet() {
   let h = '<div class="pick-head"><span style="width:34px"></span><div class="pick-title">' + dowLong(i) + '</div><button class="icon-btn" data-action="ds-close" aria-label="Close">' + SVG.close + '</button></div><div class="ds-intro">Tap everything you\u2019re doing on ' + dowLong(i) + '. You can pick more than one.</div>';
   WCATS.forEach(c => {
     const list = ap ? ap.days.filter(d => (d.cat || "strength") === c[0]) : [];
-    h += '<div class="ds-group">' + c[1] + '</div>';
+    h += '<div class="ds-group">' + c[1] + ' workouts</div>';
     h += list.length ? list.map(d => row(ids.indexOf(d.id) >= 0, "ds-wk", 'data-did="' + d.id + '"', esc(d.name), d.desc ? esc(d.desc) : "")).join("") : '<div class="ds-empty">No ' + c[1].toLowerCase() + ' workouts yet \u2014 make them on the ' + c[1] + ' tab.</div>';
   });
-  h += '<div class="ds-group">Practice &amp; track</div>';
-  h += run.activities.length ? run.activities.map(a => row(actDays(a).indexOf(i) >= 0, "ds-act", 'data-id="' + a.id + '"', esc(a.name), (a.hi ? "High day" : "Low day") + (a.miles ? " \u00b7 ~" + round1(a.miles) + " mi" : ""))).join("") : '<div class="ds-empty">No practices yet \u2014 add frisbee practice or track on the Run tab.</div>';
+  [["practice", "Frisbee practices", "No practices yet \u2014 add them on the Frisbee tab."], ["session", "Track &amp; other", "None yet \u2014 add track or other sessions on the Run tab."]].forEach(g => {
+    const list = run.activities.filter(a => actKind(a) === g[0]);
+    h += '<div class="ds-group">' + g[1] + '</div>';
+    h += list.length ? list.map(a => row(actDays(a).indexOf(i) >= 0, "ds-act", 'data-id="' + a.id + '"', esc(a.name), (a.hi ? "High day" : "Low day") + (a.miles ? " \u00b7 ~" + round1(a.miles) + " mi" : ""))).join("") : '<div class="ds-empty">' + g[2] + '</div>';
+  });
   h += '<button class="btn-primary" data-action="ds-close" style="margin-top:16px;">Done</button>';
   box.innerHTML = '<div class="pick-panel">' + h + '</div>';
 }
@@ -1306,7 +1314,9 @@ function onScheduleClick(e) {
   else if (a === "ds-close") closeDaySheet();
   else if (a === "wk-day") { toggleWorkoutDay(btn.dataset.did, +btn.dataset.dow); renderAll(); }
   else if (a === "act-day") { toggleActDay(btn.dataset.id, +btn.dataset.dow); renderAll(); }
-  else if (a === "newact-day") { const i = +btn.dataset.dow, k = newActDays.indexOf(i); if (k >= 0) newActDays.splice(k, 1); else newActDays.push(i); btn.classList.toggle("on", k < 0); btn.setAttribute("aria-pressed", String(k < 0)); }
+  else if (a === "newact-day") { const arr = newActDays[btn.dataset.kind === "practice" ? "practice" : "session"], i = +btn.dataset.dow, k = arr.indexOf(i); if (k >= 0) arr.splice(k, 1); else arr.push(i); btn.classList.toggle("on", k < 0); btn.setAttribute("aria-pressed", String(k < 0)); }
+  else if (a === "act-open" || a === "act-cancel") { const kind = btn.dataset.kind === "practice" ? "practice" : "session"; addOpen[kind] = (a === "act-open"); if (a === "act-cancel") newActDays[kind] = []; renderAll(); if (a === "act-open") setTimeout(function () { const el = document.getElementById("act-name-" + kind); if (el) el.focus(); }, 50); }
+  else if (a === "go-frisbee") { setTab("frisbee"); window.scrollTo({ top: 0, behavior: "auto" }); }
   else if (a === "fr-log") logFrisbee(btn.dataset.did);
   else if (a === "split-hybrid") { if (plans.some(p => p.name === "Marathon + Frisbee") && !confirm("You already have a \u201cMarathon + Frisbee\u201d split. Make another copy?")) return; applyHybridTemplate(); }
   else if (a === "fr-del") { if (confirm("Delete this session?")) { workouts = workouts.filter(w => w.id !== btn.dataset.wid); save(); renderAll(); } }
@@ -1338,7 +1348,7 @@ function applyHybridTemplate() {
   // never changes your mileage), and never double-books a day another practice already covers.
   const ensureDays = (word, name, want) => {
     const list = run.activities.filter(a => (a.name || "").toLowerCase().indexOf(word) >= 0);
-    if (!list.length) { run.activities.push({ id: uid(), name: name, days: want.slice(), miles: 0, hi: true }); return; }
+    if (!list.length) { run.activities.push({ id: uid(), kind: word === "practice" ? "practice" : "session", name: name, days: want.slice(), miles: 0, hi: true }); return; }
     const covered = new Set(); list.forEach(a => actDays(a).forEach(d => covered.add(d)));
     const missing = want.filter(d => !covered.has(d));
     if (missing.length) { const a = list[0]; a.days = Array.from(new Set(actDays(a).concat(missing))).sort((x, y) => x - y); }
@@ -2140,15 +2150,27 @@ function weekCombinedHTML() {
   const legend = '<div class="wkc-legend"><span><i class="lg lift"></i>Strength</span><span><i class="lg fr"></i>Frisbee</span><span><i class="lg hi"></i>High day</span><span><i class="lg lo"></i>Low day</span></div>';
   return '<div class="card pad"><div class="week-title">This week</div><div class="wkc-head"><span class="wkc-dow"></span><span class="wkc-lift wkc-colh">Plan</span><span class="wkc-run wkc-colh">Run</span><span class="wkc-chev"></span></div>' + rows + legend + '<div class="wkc-note">Tap any day to pick what\u2019s on it.</div></div>';
 }
-function sessionsCardHTML() {
+function sessionsBlockHTML(kind) {
+  const isP = kind === "practice";
   const first = a => { const d = actDays(a); return d.length ? Math.min.apply(null, d) : 9; };
-  const sorted = run.activities.slice().sort((a, b) => first(a) - first(b));
-  const list = sorted.length ? sorted.map(a => '<div class="sess-item"><div class="sess-top"><span class="sess-info"><b>' + esc(a.name) + '</b> <span class="sess-tag ' + (a.hi ? "hi" : "lo") + '">' + (a.hi ? "High" : "Low") + '</span></span><button class="icon-btn danger" data-action="act-del" data-id="' + a.id + '" aria-label="Remove">' + SVG.trash + '</button></div>' + dayChipsHTML(actDays(a), "act-day", 'data-id="' + a.id + '"') + '<div class="sess-load">Running load <input type="text" class="num act-mi" data-id="' + a.id + '" inputmode="decimal" value="' + (a.miles ? round1(a.miles) : "") + '" placeholder="0"> mi each time</div></div>').join("") : '<div class="empty small">No practices yet. Add frisbee practice, track, etc. \u2014 their miles count toward your weekly load.</div>';
-  const form = '<div class="sess-form"><div class="pick-lbl">Add one</div><input type="text" id="act-name" placeholder="e.g. Frisbee practice">' +
-    '<div class="pick-lbl" style="margin-top:10px;">Which days?</div>' + dayChipsHTML(newActDays, "newact-day", "") +
-    '<div class="run-form-grid" style="margin-top:10px;"><input type="text" class="num" id="act-miles" inputmode="decimal" placeholder="~ mi each"><select class="date-in" id="act-int"><option value="low">Low day</option><option value="high">High day</option></select></div>' +
-    '<button class="btn-ghost wide" data-action="act-add" style="margin-top:10px;">+ Add practice</button></div>';
-  return '<div class="card pad" style="margin-top:10px;"><div class="week-title">Practice &amp; track \u00b7 every week</div>' + list + form + '</div>';
+  const mine = run.activities.filter(a => actKind(a) === kind).sort((a, b) => first(a) - first(b));
+  const list = mine.map(a => '<div class="sess-item"><div class="sess-top"><span class="sess-info"><b>' + esc(a.name) + '</b> <span class="sess-tag ' + (a.hi ? "hi" : "lo") + '">' + (a.hi ? "High" : "Low") + '</span></span><button class="icon-btn danger" data-action="act-del" data-id="' + a.id + '" aria-label="Remove">' + SVG.trash + '</button></div>' + dayChipsHTML(actDays(a), "act-day", 'data-id="' + a.id + '"') + '<div class="sess-load">Running load <input type="text" class="num act-mi" data-id="' + a.id + '" inputmode="decimal" value="' + (a.miles ? round1(a.miles) : "") + '" placeholder="0"> mi each time</div></div>').join("");
+  const open = addOpen[kind] || !mine.length;
+  const intOpts = isP ? '<option value="high">High day</option><option value="low">Low day</option>' : '<option value="low">Low day</option><option value="high">High day</option>';
+  const form = open
+    ? '<div class="sess-form"><div class="pick-lbl">' + (isP ? "Add a practice" : "Add a session") + '</div><input type="text" id="act-name-' + kind + '" placeholder="' + (isP ? "e.g. Frisbee practice" : "e.g. Track workout") + '">' +
+      '<div class="pick-lbl" style="margin-top:10px;">Which days?</div>' + dayChipsHTML(newActDays[kind], "newact-day", 'data-kind="' + kind + '"') +
+      '<div class="run-form-grid" style="margin-top:10px;"><input type="text" class="num" id="act-miles-' + kind + '" inputmode="decimal" placeholder="~ mi each"><select class="date-in" id="act-int-' + kind + '">' + intOpts + '</select></div>' +
+      '<button class="btn-primary" data-action="act-add" data-kind="' + kind + '" style="margin-top:12px;">' + (isP ? "Add practice" : "Add session") + '</button>' +
+      (mine.length ? '<button class="btn-ghost wide" data-action="act-cancel" data-kind="' + kind + '" style="margin-top:8px;">Cancel</button>' : '') + '</div>'
+    : '<button class="btn-ghost wide" data-action="act-open" data-kind="' + kind + '" style="margin-top:12px;">+ Add ' + (isP ? "practice" : "session") + '</button>';
+  return list + form;
+}
+function sessionsCardHTML() {
+  const pr = run.activities.filter(a => actKind(a) === "practice");
+  const prMi = pr.reduce((s, a) => s + (a.miles || 0) * actDays(a).length, 0);
+  const prLine = pr.length ? '<div class="sess-note">Frisbee practices add ' + (prMi ? '~' + round1(prMi) + ' mi a week' : 'no miles yet \u2014 set their running load') + ' \u00b7 <button type="button" class="link-btn inline" data-action="go-frisbee">edit on the Frisbee tab</button></div>' : '';
+  return '<div class="card pad" style="margin-top:10px;"><div class="week-title">Track &amp; other \u00b7 every week</div><div class="start-sub" style="margin:-4px 0 4px;">Track workouts, conditioning, etc. Their miles count toward your weekly load.</div>' + prLine + sessionsBlockHTML("session") + '</div>';
 }
 function renderRun() {
   const thisMon = mondayISO(todayISO());
@@ -2260,13 +2282,14 @@ function onRunClick(e) {
   }
   else if (a === "rw-cleardays") { delete run.dayPlan[btn.dataset.week]; saveRun(); renderRun(); }
   else if (a === "act-add") {
-    const nameEl = document.getElementById("act-name"); const nm = (nameEl ? nameEl.value : "").trim();
-    if (!nm) { alert("Name the session (e.g. Frisbee practice)."); return; }
-    if (!newActDays.length) { alert("Tap at least one day for it."); return; }
-    const mEl = document.getElementById("act-miles"); const mi = parseFloat(mEl ? mEl.value : "");
-    const intEl = document.getElementById("act-int"); const hi = (intEl && intEl.value === "high");
-    run.activities.push({ id: uid(), days: newActDays.slice().sort((x, y) => x - y), name: nm, miles: (Number.isFinite(mi) && mi > 0) ? mi : 0, hi: hi });
-    newActDays = []; saveRun(); renderAll(); toast("Added " + nm);
+    const kind = btn.dataset.kind === "practice" ? "practice" : "session";
+    const nameEl = document.getElementById("act-name-" + kind); const nm = (nameEl ? nameEl.value : "").trim();
+    if (!nm) { alert(kind === "practice" ? "Name the practice (e.g. Frisbee practice)." : "Name the session (e.g. Track workout)."); return; }
+    if (!newActDays[kind].length) { alert("Tap at least one day for it."); return; }
+    const mEl = document.getElementById("act-miles-" + kind); const mi = parseFloat(mEl ? mEl.value : "");
+    const intEl = document.getElementById("act-int-" + kind); const hi = (intEl && intEl.value === "high");
+    run.activities.push({ id: uid(), kind: kind, days: newActDays[kind].slice().sort((x, y) => x - y), name: nm, miles: (Number.isFinite(mi) && mi > 0) ? mi : 0, hi: hi });
+    newActDays[kind] = []; addOpen[kind] = false; saveRun(); renderAll(); toast("Added " + nm);
   }
   else if (a === "act-del") { if (!confirm("Remove this practice?")) return; run.activities = run.activities.filter(x => x.id !== btn.dataset.id); saveRun(); renderAll(); }
 }
