@@ -309,6 +309,35 @@
   .rwd-sum b { color: var(--text); font-weight: 700; }
   .rwd-btns { display: flex; gap: 6px; flex-shrink: 0; }
   .rw-goal-fixed { width: 72px; text-align: center; font-size: 14px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .today-card { background: linear-gradient(180deg, var(--surface), var(--surface-2)); }
+  .today-head { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin-bottom: 10px; }
+  .today-items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .today-item { font-size: 15px; font-weight: 700; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .today-item.run { color: var(--orange); }
+  .today-rest { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .wkc-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; }
+  .wkc-colh { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); font-weight: 700; }
+  .wkc-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .wkc-dow { width: 90px; flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .wkc-row.now .wkc-dow { color: var(--ink); font-weight: 800; }
+  .wkc-lift { flex: 1; font-size: 14px; font-weight: 600; color: var(--text); min-width: 0; }
+  .wkc-run { width: 62px; flex-shrink: 0; text-align: right; font-size: 13px; font-weight: 700; color: var(--orange); font-variant-numeric: tabular-nums; }
+  .wkc-rest { color: var(--dim); font-weight: 500; }
+  .wkc-note { font-size: 12px; color: var(--dim); margin-top: 10px; }
+  .wkc-mid { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .wkc-lift-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .wkc-act { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .wkc-act.hi, .sess-tag.hi, .today-item.hi { color: var(--orange); }
+  .wkc-act.hi { background: #fdeee3; }
+  .wkc-act.lo { color: var(--blue); background: var(--blue-bg); }
+  .today-item.lo { color: var(--blue); }
+  .sess-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .sess-row:first-of-type { border-top: 0; }
+  .sess-info { font-size: 14px; color: var(--text); min-width: 0; }
+  .sess-tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+  .sess-tag.hi { background: #fdeee3; }
+  .sess-tag.lo { color: var(--blue); background: var(--blue-bg); }
+  .sess-form { margin-top: 12px; }
   .pd-caret { transition: transform 0.15s ease; }
   .pd-caret.open { transform: rotate(180deg); }
   .plan-collapsed-sum { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -441,7 +470,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v3.9</div>
+      <div id="version">v4.1</div>
     </footer>
   </div>
 
@@ -678,6 +707,7 @@ let run = Store.load(K_RUN) || { goals: {}, runs: [] };
 if (!run || typeof run !== "object") run = { goals: {}, runs: [] };
 if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = [];
 if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {};
+if (!Array.isArray(run.activities)) run.activities = [];
 const saveRun = () => { Store.save(K_RUN, run); touchLocal(); };
 const K_CUSTEX = "ironlog.custex";
 let custEx = Store.load(K_CUSTEX); if (!Array.isArray(custEx)) custEx = [];
@@ -1014,7 +1044,7 @@ function setTab(t) {
   activeTab = t;
   ["log", "history", "plan", "progress", "body", "run"].forEach(p => { $("page-" + p).style.display = (p === t) ? "block" : "none"; });
   document.querySelectorAll(".tabbar .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  const subs = { log: "Strength workouts \u00b7 log a session", history: "Your logged workouts", plan: "Build and edit your workouts", progress: "See your progress over time", body: "BMI and daily protein target", food: "Log meals against your targets", run: "Marathon training \u00b7 weekly miles" };
+  const subs = { log: "Strength workouts \u00b7 log a session", history: "Your logged workouts", plan: "Build and edit your workouts", progress: "See your progress over time", body: "BMI and daily protein target", food: "Log meals against your targets", run: "Your week \u00b7 running + lifting" };
   $("brand-sub").textContent = subs[t] || "";
   renderAll();
   window.scrollTo({ top: 0, behavior: "auto" });
@@ -1157,7 +1187,7 @@ function importData(file) {
       if (data && data.body) { body = Object.assign(body, data.body); if (!Array.isArray(body.weights)) body.weights = []; }
       if (data && data.plan) loadPlanStructure(data.plan);
       if (data && data.food && typeof data.food === "object" && data.food.days) food = data.food;
-      if (data && data.run && typeof data.run === "object") { run = data.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; }
+      if (data && data.run && typeof data.run === "object") { run = data.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; if (!Array.isArray(run.activities)) run.activities = []; }
       if (data && Array.isArray(data.custEx)) custEx = data.custEx;
       for (const w of workouts) { if (w.done === false && w.date < todayISO()) w.done = true; }
       const tw = activeWorkout(); if (tw) expandedSet.add(tw.id);
@@ -1769,6 +1799,7 @@ function mondayISO(iso) { const d = new Date(iso + "T00:00:00"); const wd = (d.g
 function weekdayMon(iso) { const d = new Date(iso + "T00:00:00"); return (d.getDay() + 6) % 7; }
 function weekLabel(mon) { const a = new Date(mon + "T00:00:00"); const b = new Date(a); b.setDate(b.getDate() + 6); const f = dt => (dt.getMonth() + 1) + "/" + dt.getDate(); return f(a) + "\u2013" + f(b); }
 function runMilesInWeek(mon) { let s = 0; run.runs.forEach(r => { if (mondayISO(r.date) === mon) s += (r.miles || 0); }); return s; }
+function weekFixedLoad() { let s = 0; run.activities.forEach(a => { s += (a.miles || 0); }); return s; }
 function autoTargets() {
   if (!run.raceDate) return null;
   const thisMon = mondayISO(todayISO());
@@ -1809,9 +1840,61 @@ function paceStr(min, miles) { if (!min || !miles) return ""; const p = min / mi
 function parsePace(str) { if (!str) return null; const s = String(str).trim(); if (s === "") return null; if (s.indexOf(":") >= 0) { const parts = s.split(":"); const m = parseInt(parts[0], 10); const sec = parseInt(parts[1], 10); if (!Number.isFinite(m) || !Number.isFinite(sec) || sec < 0) return null; const total = m * 60 + sec; return total > 0 ? total : null; } const f = parseFloat(s); if (!Number.isFinite(f) || f <= 0) return null; return Math.round(f * 60); }
 function fmtPace(sec) { if (!sec || sec <= 0) return ""; const m = Math.floor(sec / 60); const s = Math.round(sec % 60); return m + ":" + (s < 10 ? "0" + s : s) + " /mi"; }
 function paceDisplay(r) { if (r.paceSec) return fmtPace(r.paceSec); if (r.minutes && r.miles) return paceStr(r.minutes, r.miles); return ""; }
+function todayCardHTML() {
+  const ap = activePlan();
+  const tIdx = weekdayMon(todayISO());
+  const thisMon = mondayISO(todayISO());
+  const liftId = (ap && Array.isArray(ap.schedule)) ? ap.schedule[tIdx] : null;
+  const liftName = liftId && ap ? ((ap.days.find(x => x.id === liftId) || {}).name || null) : null;
+  const dp = run.dayPlan[thisMon] || [];
+  const miles = (dp[tIdx] != null) ? dp[tIdx] : null;
+  const dayName = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][tIdx];
+  const items = [];
+  if (liftName) items.push('<span class="today-item lift">Lift \u00b7 ' + esc(liftName) + '</span>');
+  run.activities.filter(a => a.dow === tIdx).forEach(a => items.push('<span class="today-item ' + (a.hi ? "hi" : "lo") + '">' + esc(a.name) + (a.miles ? ' \u00b7 ~' + round1(a.miles) + ' mi' : '') + '</span>'));
+  if (miles != null) items.push('<span class="today-item run">Run \u00b7 ' + round1(miles) + ' mi</span>');
+  const body = items.length ? '<div class="today-items">' + items.join("") + '</div>' : '<div class="today-rest">Rest day \u2014 recover up.</div>';
+  const act = activeWorkout();
+  let btn = "";
+  if (act) btn = '<button class="btn-ghost wide" data-action="go-log" style="margin-top:12px;">Continue your workout</button>';
+  else if (liftId) btn = '<button class="btn-primary" data-action="start-today" data-did="' + liftId + '" style="margin-top:12px;">Start ' + esc(liftName) + '</button>';
+  return '<div class="card pad today-card"><div class="today-head">Today \u00b7 ' + dayName + '</div>' + body + btn + '</div>';
+}
+function weekCombinedHTML() {
+  const thisMon = mondayISO(todayISO());
+  const ap = activePlan();
+  const sched = (ap && Array.isArray(ap.schedule)) ? ap.schedule : [null, null, null, null, null, null, null];
+  const dp = run.dayPlan[thisMon] || [];
+  const tIdx = weekdayMon(todayISO());
+  const rows = DOW.map((dn, i) => {
+    const liftId = sched[i];
+    const liftName = liftId && ap ? ((ap.days.find(x => x.id === liftId) || {}).name || null) : null;
+    const miles = (dp[i] != null) ? dp[i] : null;
+    const acts = run.activities.filter(a => a.dow === i);
+    const now = i === tIdx;
+    let mid = "";
+    if (liftName) mid += '<span class="wkc-lift-name">' + esc(liftName) + '</span>';
+    acts.forEach(a => { mid += '<span class="wkc-act ' + (a.hi ? "hi" : "lo") + '">' + esc(a.name) + '</span>'; });
+    if (!mid) mid = '<span class="wkc-rest">Rest</span>';
+    const runCell = '<span class="wkc-run' + (miles != null ? '' : ' wkc-rest') + '">' + (miles != null ? round1(miles) + ' mi' : '\u2014') + '</span>';
+    return '<div class="wkc-row' + (now ? ' now' : '') + '"><span class="wkc-dow">' + dn + (now ? ' \u00b7 today' : '') + '</span><span class="wkc-mid">' + mid + '</span>' + runCell + '</div>';
+  }).join("");
+  return '<div class="card pad"><div class="week-title">This week \u00b7 lifting + running</div><div class="wkc-head"><span class="wkc-dow"></span><span class="wkc-lift wkc-colh">Workout</span><span class="wkc-run wkc-colh">Run</span></div>' + rows + '<div class="wkc-note">Set workouts per day in Edit \u00b7 set daily miles in the training plan below.</div></div>';
+}
+function sessionsCardHTML() {
+  const list = run.activities.length ? run.activities.slice().sort((a, b) => a.dow - b.dow).map(a => '<div class="sess-row"><span class="sess-info"><b>' + DOW[a.dow] + '</b> \u00b7 ' + esc(a.name) + (a.miles ? ' \u00b7 ~' + round1(a.miles) + ' mi' : '') + ' <span class="sess-tag ' + (a.hi ? "hi" : "lo") + '">' + (a.hi ? "High" : "Low") + '</span></span><button class="icon-btn danger" data-action="act-del" data-id="' + a.id + '" aria-label="Remove">' + SVG.trash + '</button></div>').join("") : '<div class="empty small">No fixed sessions yet. Add frisbee, track, conditioning, speed, etc. \u2014 their estimated miles count as training load so running ramps on top sensibly.</div>';
+  const dowOpts = DOW.map((d, i) => '<option value="' + i + '">' + d + '</option>').join("");
+  const form = '<div class="sess-form"><input type="text" id="act-name" placeholder="e.g. Frisbee practice">' +
+    '<div class="run-form-grid" style="margin-top:8px;"><select class="date-in" id="act-dow">' + dowOpts + '</select><input type="text" class="num" id="act-miles" inputmode="decimal" placeholder="est. mi load"></div>' +
+    '<select class="date-in" id="act-int" style="margin-top:8px;"><option value="low">Low day</option><option value="high">High day</option></select>' +
+    '<button class="btn-ghost wide" data-action="act-add" style="margin-top:8px;">+ Add session</button></div>';
+  return '<div class="card pad" style="margin-top:10px;"><div class="week-title">Fixed weekly sessions</div>' + list + form + '</div>';
+}
 function renderRun() {
   const thisMon = mondayISO(todayISO());
-  const done = runMilesInWeek(thisMon);
+  const loggedMi = runMilesInWeek(thisMon);
+  const fixedMi = weekFixedLoad();
+  const done = loggedMi + fixedMi;
   const goal = effectiveGoal(thisMon);
   const hasRace = !!run.raceDate && mondayISO(run.raceDate) >= thisMon;
   let top;
@@ -1837,9 +1920,10 @@ function renderRun() {
   const tdp = run.dayPlan[thisMon]; const tIdx = weekdayMon(todayISO());
   const todayPlan = (tdp && tdp[tIdx] != null) ? tdp[tIdx] : null;
   const todayLine = todayPlan != null ? '<div class="run-today">Today\u2019s plan: <b>' + round1(todayPlan) + ' mi</b></div>' : (tdp ? '<div class="run-today">Today: rest day</div>' : '');
+  const loadNote = fixedMi > 0 ? '<div class="run-sub">Includes ~' + round1(fixedMi) + ' mi load from practice/track \u00b7 ' + round1(loggedMi) + ' mi logged</div>' : '';
   const card = '<div class="card pad food-totals" style="margin-top:10px;"><div class="food-cal-big">' + round1(done) + '</div><div class="food-cal-sub">of ' + goal + ' mi this week</div>' +
     '<div class="fbar"><div class="fbar-fill' + (done >= goal ? " good" : "") + '" style="width:' + pct + '%"></div></div>' +
-    '<div class="run-sub">' + metMsg + '</div>' + todayLine + goalRow + '</div>';
+    '<div class="run-sub">' + metMsg + '</div>' + loadNote + todayLine + goalRow + '</div>';
   const form = '<div class="card" style="padding:16px; margin-top:10px;"><div class="pick-lbl">Date</div><input type="date" class="date-in" id="run-date" value="' + todayISO() + '" max="' + todayISO() + '">' +
     '<div class="run-form-grid" style="margin-top:10px;"><div><div class="pick-lbl">Distance (mi)</div><input type="text" class="num" id="run-dist" inputmode="decimal" placeholder="4"></div><div><div class="pick-lbl">Avg pace (/mi) <span class="opt">(opt)</span></div><input type="text" id="run-pace" placeholder="8:30"></div></div>' +
     '<input type="text" id="run-note" placeholder="Note (optional, e.g. easy run)" style="margin-top:10px;">' +
@@ -1878,8 +1962,8 @@ function renderRun() {
     const recent = weeks.map(mon => { const mi = runMilesInWeek(mon); const g = effectiveGoal(mon); const p = g > 0 ? Math.min(100, Math.round(mi / g * 100)) : 0; return '<div class="rw-row"><span class="rw-label">' + weekLabel(mon) + (mon === thisMon ? ' \u00b7 now' : '') + '</span><div class="rw-bar"><div class="rw-fill' + (mi >= g ? " good" : "") + '" style="width:' + p + '%"></div></div><span class="rw-val">' + round1(mi) + '/' + g + '</span></div>'; }).join("");
     planSection = '<p class="eyebrow" style="margin-top:24px;">Recent weeks</p><div class="card pad">' + recent + '</div>';
   }
-  $("run-content").innerHTML = top + card + form +
-    '<p class="eyebrow" style="margin-top:24px;">This week\u2019s runs</p><div>' + runList + '</div>' + planSection;
+  $("run-content").innerHTML = todayCardHTML() + weekCombinedHTML() + top + card + form +
+    '<p class="eyebrow" style="margin-top:24px;">This week\u2019s runs</p><div>' + runList + '</div>' + planSection + sessionsCardHTML();
 }
 function runAdd() {
   const dateEl = document.getElementById("run-date"); const date = (dateEl && dateEl.value) ? dateEl.value : todayISO();
@@ -1893,6 +1977,8 @@ function runAdd() {
 function onRunClick(e) {
   const btn = e.target.closest("[data-action]"); if (!btn) return;
   const a = btn.dataset.action;
+  if (a === "start-today") { logWorkoutFromPlan(btn.dataset.did); setTab("log"); return; }
+  if (a === "go-log") { setTab("log"); return; }
   if (a === "run-add") runAdd();
   else if (a === "run-del") { run.runs = run.runs.filter(x => x.id !== btn.dataset.id); saveRun(); renderRun(); }
   else if (a === "race-save") {
@@ -1913,6 +1999,16 @@ function onRunClick(e) {
     saveRun(); renderRun();
   }
   else if (a === "rw-cleardays") { delete run.dayPlan[btn.dataset.week]; saveRun(); renderRun(); }
+  else if (a === "act-add") {
+    const nameEl = document.getElementById("act-name"); const nm = (nameEl ? nameEl.value : "").trim();
+    if (!nm) { alert("Name the session (e.g. Frisbee practice)."); return; }
+    const dow = parseInt((document.getElementById("act-dow") || {}).value, 10) || 0;
+    const mEl = document.getElementById("act-miles"); const mi = parseFloat(mEl ? mEl.value : "");
+    const intEl = document.getElementById("act-int"); const hi = (intEl && intEl.value === "high");
+    run.activities.push({ id: uid(), dow: dow, name: nm, miles: (Number.isFinite(mi) && mi > 0) ? mi : 0, hi: hi });
+    saveRun(); renderRun();
+  }
+  else if (a === "act-del") { run.activities = run.activities.filter(x => x.id !== btn.dataset.id); saveRun(); renderRun(); }
 }
 function onRunChange(e) {
   const t = e.target;
@@ -1934,7 +2030,7 @@ function applyCloud(p) {
   if (p.body) { body = Object.assign({ heightCm: null, heightUnit: "ft", weightUnit: "lb", goal: "build", weights: [] }, p.body); if (!Array.isArray(body.weights)) body.weights = []; }
   if (p.plan) loadPlanStructure(p.plan);
   if (p.food && p.food.days) food = p.food;
-  if (p.run && typeof p.run === "object") { run = p.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; }
+  if (p.run && typeof p.run === "object") { run = p.run; if (!run.goals) run.goals = {}; if (!Array.isArray(run.runs)) run.runs = []; if (!run.dayPlan || typeof run.dayPlan !== "object") run.dayPlan = {}; if (!Array.isArray(run.activities)) run.activities = []; }
   if (Array.isArray(p.custEx)) custEx = p.custEx;
   for (const w of workouts) { if (w.done === false && w.date < todayISO()) w.done = true; }
   Store.save(K_WORKOUTS, workouts); Store.save(K_BODY, body); Store.save(K_PLAN, plan); Store.save(K_FOOD, food); Store.save(K_RUN, run); Store.save(K_CUSTEX, custEx);
