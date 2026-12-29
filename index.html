@@ -133,6 +133,22 @@
   .mus-p-txt { color: #FF8A7F; font-weight: 600; }
   .mus-s-txt { color: var(--muted); font-weight: 500; }
   .plan-ex { flex-wrap: wrap; }
+  :root { --ss: #F2C14E; }
+  .plan-ex.ss { border-left: 3px solid var(--ss); }
+  .plan-ex.ss:not(.ss-last) { margin-bottom: 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .plan-ex.ss:not(.ss-first) { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+  .ss-tag { flex-basis: 100%; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ss); margin-bottom: -2px; }
+  .ss-tag .ic, .ss-tag-log .ic, .flow-ss-k .ic { width: 14px; height: 14px; }
+  .ss-conn { display: flex; justify-content: center; align-items: center; height: 22px; margin: -4px 0 3px; }
+  .ss-conn.on { justify-content: flex-start; gap: 8px; height: 28px; margin: 0; padding: 0 12px; background: var(--surface-2); border-left: 3px solid var(--ss); border-right: 1px solid var(--line); color: var(--ss); }
+  .ss-conn.on .ss-chain { display: inline-flex; margin-left: 20px; }
+  .ss-btn { appearance: none; background: none; border: 0; color: var(--dim); font-family: var(--font-ui); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; cursor: pointer; }
+  .ss-conn:not(.on) .ss-btn:active { background: var(--surface-2); color: var(--text); }
+  .ss-conn.on .ss-btn { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 3px 4px; }
+  .ss-tag-log { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ss); margin: 10px 0 4px; }
+  .flow-ss { display: flex; flex-direction: column; gap: 3px; background: rgba(242,193,78,0.10); border: 1px solid rgba(242,193,78,0.35); border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px; }
+  .flow-ss-k { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ss); }
+  .flow-ss-tip { font-size: 14px; color: var(--text); }
   .plan-ex-musc { flex-basis: 100%; padding-left: 30px; margin-top: -2px; }
   .pick-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .pick-main .ex-musc { font-size: 12px; }
@@ -625,7 +641,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v5.8</div>
+      <div id="version">v6.0</div>
     </footer>
   </div>
 
@@ -660,6 +676,7 @@ const CATALOG = {
   Push: [
     { m: "Bench Press", eq: ["Barbell", "Dumbbell", "Machine", "Smith machine"], va: ["Flat", "Incline", "Decline"] },
     { m: "Overhead Press", eq: ["Barbell", "Dumbbell", "Machine"], va: ["Seated", "Standing"] },
+    { m: "Landmine Press", eq: ["Barbell"], va: ["Standing", "Half-kneeling", "Single-arm"] },
     { m: "Chest Fly", eq: ["Dumbbell", "Cable", "Machine"], va: ["Flat", "Incline"] },
     { m: "Lateral Raise", eq: ["Dumbbell", "Cable", "Machine"], va: [] },
     { m: "Front Raise", eq: ["Dumbbell", "Cable"], va: [] },
@@ -669,7 +686,7 @@ const CATALOG = {
     { m: "Push-up", eq: ["Bodyweight"], va: [] }
   ],
   Pull: [
-    { m: "Row", eq: ["Barbell", "Dumbbell", "Cable", "Machine"], va: ["Bent-over", "Seated", "Chest-supported"] },
+    { m: "Row", eq: ["Barbell", "Dumbbell", "Cable", "Machine"], va: ["Bent-over", "Seated", "Chest-supported", "Single-arm"] },
     { m: "Lat Pulldown", eq: ["Cable", "Machine"], va: ["Wide-grip", "Close-grip", "Neutral-grip"] },
     { m: "Pull-up", eq: ["Bodyweight", "Weighted", "Assisted"], va: [] },
     { m: "Chin-up", eq: ["Bodyweight", "Weighted", "Assisted"], va: [] },
@@ -803,6 +820,7 @@ function composeName() {
 }
 
 const SVG = {
+  link: '<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="8" width="11" height="8" rx="4"/><rect x="11" y="8" width="11" height="8" rx="4"/></svg>',
   dumbbell: '<svg class="ic ic-lg" viewBox="0 0 24 24" fill="currentColor"><rect x="1.5" y="9" width="3" height="6" rx="1"/><rect x="4.5" y="10.5" width="2" height="3"/><rect x="6.5" y="11" width="11" height="2" rx="1"/><rect x="17.5" y="10.5" width="2" height="3"/><rect x="19.5" y="9" width="3" height="6" rx="1"/></svg>',
   calSm: '<svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9.5h18"/><path d="M8 3v3.5"/><path d="M16 3v3.5"/></svg>',
   dbSm: '<svg class="ic ic-sm" viewBox="0 0 24 24" fill="currentColor"><rect x="1.5" y="9" width="3" height="6" rx="1"/><rect x="4.5" y="10.5" width="2" height="3"/><rect x="6.5" y="11" width="11" height="2" rx="1"/><rect x="17.5" y="10.5" width="2" height="3"/><rect x="19.5" y="9" width="3" height="6" rx="1"/></svg>',
@@ -1057,7 +1075,8 @@ const MUSCLE_RULES = [
   [[/upright row/], ["side_delts", "traps"], ["biceps"]],
   [[/shrug/], ["traps"], ["forearms"]],
   [[/pike|handstand/], ["front_delts", "triceps"], ["side_delts", "traps"]],
-  [[/overhead press|shoulder press|military|arnold|\bohp\b|push press|landmine press|z press|seated press/], ["front_delts", "side_delts", "triceps"], ["traps"]],
+  [[/landmine/, /press/], ["front_delts", "chest", "triceps"], ["side_delts", "abs", "obliques"]],
+  [[/overhead press|shoulder press|military|arnold|\bohp\b|push press|z press|seated press/], ["front_delts", "side_delts", "triceps"], ["traps"]],
   // rows (before chest, so "incline bench row" is a row; \b so "narrow" isn't a row)
   [[/\brows?\b/, /bent|pendlay|t[- ]?bar|barbell/], ["upper_back", "lats"], ["biceps", "rear_delts", "lower_back", "forearms"]],
   [[/\brows?\b/], ["upper_back", "lats"], ["biceps", "rear_delts", "forearms"]],
@@ -1188,7 +1207,8 @@ function workoutCardHTML(w) {
   if (expanded) {
     const chooser = openChooserId === w.id ? typeChooserHTML(w) : '<button class="link-btn change" data-action="edit-type" data-wid="' + w.id + '">' + SVG.pencil + ' Change day label</button>';
     const noteHtml = w.note ? '<div class="wk-note">' + esc(w.note) + '</div>' : "";
-    const rows = w.entries.length ? w.entries.map(e => entryDisplayHTML(w, e)).join("") : (w.note ? "" : '<div class="empty small">No exercises yet.' + (isToday ? " Add one below." : "") + '</div>');
+    const wg = ssGroups(w.entries);
+    const rows = w.entries.length ? w.entries.map((e, i) => (wg[i] && wg[i].pos === 0 ? '<div class="ss-tag-log">' + SVG.link + ' ' + ssKind(wg[i].size) + ' ' + wg[i].letter + ': ' + w.entries.slice(wg[i].start, wg[i].end + 1).map(x => esc(exBase(x))).join(" + ") + '</div>' : '') + entryDisplayHTML(w, e)).join("") : (w.note ? "" : '<div class="empty small">No exercises yet.' + (isToday ? " Add one below." : "") + '</div>');
     let rLow = 0, rHigh = 0, cMin = 0, cCal = 0; w.entries.forEach(e => { if (e.kind === "cardio") { cMin += (e.minutes || 0); cCal += (e.calories || 0); return; } if (e.toFailure) return; const hi = e.repMax || e.reps; rLow += (e.sets || 0) * e.reps; rHigh += (e.sets || 0) * hi; });
     const repsStr = rHigh > rLow ? (rLow + "-" + rHigh) : ("" + rLow);
     const tParts = [];
@@ -1220,7 +1240,7 @@ function startPromptHTML(hasToday) {
 }
 
 /* ---- plan html ---- */
-function planExHTML(d, pe) {
+function planExHTML(d, pe, g) {
   if (pe.kind === "cardio") {
     const cp = []; if (pe.minutes) cp.push(pe.minutes + " min"); if (pe.distance) cp.push(pe.distance + " " + (pe.distUnit || "mi")); const sch = cp.join(" \u00b7 ") || "\u2014";
     return '<div class="plan-ex" data-eid="' + pe.id + '" data-did="' + d.id + '"><span class="drag-handle" data-handle aria-label="Drag to reorder">' + SVG.grip + '</span>' + exTitleHTML(pe) + '<span class="plan-ex-scheme">' + sch + '</span><button class="icon-btn danger" data-action="del-plan-ex" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Remove">' + SVG.trash + '</button></div>';
@@ -1229,13 +1249,16 @@ function planExHTML(d, pe) {
     const srBlock = peEditFail ? '<div class="pick-failrow"><div class="pick-failsets"><div class="pick-lbl">Sets</div><input type="text" class="num pe-ed-sets" inputmode="numeric" value="' + pe.sets + '"></div><div class="pick-failnote">\u00d7 reps to failure</div></div>' : '<div class="pick-srgrid"><div><div class="pick-lbl">Sets</div><input type="text" class="num pe-ed-sets" inputmode="numeric" value="' + pe.sets + '"></div><div><div class="pick-lbl">Reps</div><input type="text" class="num pe-ed-replow" inputmode="numeric" value="' + pe.reps + '"></div><div><div class="pick-lbl">to <span class="opt">(opt)</span></div><input type="text" class="num pe-ed-rephigh" inputmode="numeric" value="' + (pe.repMax || "") + '" placeholder="\u2014"></div></div>';
     return '<div class="plan-ex-edit"><input type="text" class="pe-ed-name" value="' + esc(pe.name) + '"><div class="pick-subrow"><span class="pick-sub">Sets &amp; reps</span><button type="button" class="failtoggle' + (peEditFail ? " on" : "") + '" data-action="pe-editfail">To failure</button></div>' + srBlock + '<div class="ed-actions"><button class="btn-mini save" data-action="pe-editsave" data-did="' + d.id + '" data-eid="' + pe.id + '">Save</button><button class="btn-mini cancel" data-action="pe-editcancel">Cancel</button></div></div>';
   }
-  return '<div class="plan-ex" data-eid="' + pe.id + '" data-did="' + d.id + '"><span class="drag-handle" data-handle aria-label="Drag to reorder">' + SVG.grip + '</span>' + exTitleHTML(pe) + '<span class="plan-ex-scheme">' + pe.sets + ' \u00d7 ' + repText(pe) + '</span><button class="icon-btn" data-action="pe-edit" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Edit">' + SVG.pencil + '</button><button class="icon-btn danger" data-action="del-plan-ex" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Remove">' + SVG.trash + '</button>' + (function () { const m = exMuscles(pe); return m ? '<div class="plan-ex-musc">' + muscLineHTML(m) + '</div>' : ''; })() + '</div>';
+  const ssCls = g ? ' ss' + (g.pos === 0 ? ' ss-first' : '') + (g.pos === g.size - 1 ? ' ss-last' : '') : '';
+  const ssTag = g && g.pos === 0 ? '<div class="ss-tag">' + SVG.link + ' ' + ssKind(g.size) + ' ' + g.letter + '</div>' : '';
+  return '<div class="plan-ex' + ssCls + '" data-eid="' + pe.id + '" data-did="' + d.id + '">' + ssTag + '<span class="drag-handle" data-handle aria-label="Drag to reorder">' + SVG.grip + '</span>' + exTitleHTML(pe) + '<span class="plan-ex-scheme">' + pe.sets + ' \u00d7 ' + repText(pe) + '</span><button class="icon-btn" data-action="pe-edit" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Edit">' + SVG.pencil + '</button><button class="icon-btn danger" data-action="del-plan-ex" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Remove">' + SVG.trash + '</button>' + (function () { const m = exMuscles(pe); return m ? '<div class="plan-ex-musc">' + muscLineHTML(m) + '</div>' : ''; })() + '</div>';
 }
 function workoutShort(d) { return d ? d.name : ""; }
 function planDayHTML(d) {
   const open = planExpanded.has(d.id);
   const isFr = (d.cat || "strength") === "frisbee";
-  const rows = d.exercises.length ? d.exercises.map(pe => planExHTML(d, pe)).join("") : '<div class="empty small">' + (isFr ? "None needed \u2014 a description is enough for team workouts." : "No exercises yet \u2014 tap Add exercise below.") + '</div>';
+  const ssG = ssGroups(d.exercises);
+  const rows = d.exercises.length ? d.exercises.map((pe, i) => planExHTML(d, pe, ssG[i]) + (!isFr && i < d.exercises.length - 1 ? ssConnHTML(d, i, ssG) : "")).join("") : '<div class="empty small">' + (isFr ? "None needed \u2014 a description is enough for team workouts." : "No exercises yet \u2014 tap Add exercise below.") + '</div>';
   let rLow = 0, rHigh = 0, tSets = 0, cMin = 0;
   d.exercises.forEach(pe => { if (pe.kind === "cardio") { cMin += (pe.minutes || 0); return; } tSets += (pe.sets || 0); if (pe.toFailure) return; const hi = pe.repMax || pe.reps; rLow += (pe.sets || 0) * pe.reps; rHigh += (pe.sets || 0) * hi; });
   const repsStr = rHigh > rLow ? (rLow + "-" + rHigh) : ("" + rLow);
@@ -1693,7 +1716,51 @@ function addPlanEx(did) {
   savePlan(); renderPlan();
   const again = document.querySelector('.plan-ex-name[data-did="' + did + '"]'); if (again) again.focus();
 }
-function delPlanEx(did, eid) { const d = plan.days.find(x => x.id === did); if (!d) return; d.exercises = d.exercises.filter(x => x.id !== eid); savePlan(); renderPlan(); }
+function ssNormalize(list) {
+  list.forEach(x => { if (x.kind === "cardio") delete x.ss; });
+  const seen = new Set(); let i = 0;
+  while (i < list.length) {
+    const g = list[i].ss; if (!g) { i++; continue; }
+    let j = i; while (j + 1 < list.length && list[j + 1].ss === g) j++;
+    if (j === i) delete list[i].ss;                                   // a lone member isn't a superset
+    else { let id = g; if (seen.has(g)) { id = "ss" + uid(); for (let k = i; k <= j; k++) list[k].ss = id; } seen.add(id); }
+    i = j + 1;
+  }
+}
+function ssGroups(list) {
+  const out = list.map(() => null); let letter = 0, i = 0;
+  while (i < list.length) {
+    const g = list[i].ss; if (!g) { i++; continue; }
+    let j = i; while (j + 1 < list.length && list[j + 1].ss === g) j++;
+    if (j > i) { const L = String.fromCharCode(65 + (letter++ % 26)); for (let k = i; k <= j; k++) out[k] = { letter: L, size: j - i + 1, pos: k - i, start: i, end: j }; }
+    i = j + 1;
+  }
+  return out;
+}
+function ssKind(size) { return size === 2 ? "Superset" : size === 3 ? "Tri-set" : "Giant set"; }
+function ssLink(did, i) {
+  const d = plan.days.find(x => x.id === did); if (!d) return;
+  const a = d.exercises[i], b = d.exercises[i + 1]; if (!a || !b || a.kind === "cardio" || b.kind === "cardio") return;
+  if (a.ss && b.ss && a.ss !== b.ss) { const old = b.ss; d.exercises.forEach(x => { if (x.ss === old) x.ss = a.ss; }); }
+  else if (a.ss) b.ss = a.ss; else if (b.ss) a.ss = b.ss; else { a.ss = b.ss = "ss" + uid(); }
+  ssNormalize(d.exercises); savePlan(); renderPlan();
+}
+function ssUnlink(did, i) {
+  const d = plan.days.find(x => x.id === did); if (!d) return;
+  const a = d.exercises[i], b = d.exercises[i + 1]; if (!a || !b || !a.ss || a.ss !== b.ss) return;
+  const old = a.ss, ng = "ss" + uid();
+  for (let k = i + 1; k < d.exercises.length && d.exercises[k].ss === old; k++) d.exercises[k].ss = ng;
+  ssNormalize(d.exercises); savePlan(); renderPlan();
+}
+function ssConnHTML(d, i, groups) {
+  const a = d.exercises[i], b = d.exercises[i + 1];
+  if (!a || !b || a.kind === "cardio" || b.kind === "cardio" || editPlanId === a.id || editPlanId === b.id) return '';
+  const linked = groups[i] && groups[i + 1] && groups[i].start === groups[i + 1].start;
+  return linked
+    ? '<div class="ss-conn on"><span class="ss-chain">' + SVG.link + '</span><button type="button" class="ss-btn" data-action="ss-unlink" data-did="' + d.id + '" data-i="' + i + '">Unlink</button></div>'
+    : '<div class="ss-conn"><button type="button" class="ss-btn" data-action="ss-link" data-did="' + d.id + '" data-i="' + i + '">' + SVG.link + ' Superset</button></div>';
+}
+function delPlanEx(did, eid) { const d = plan.days.find(x => x.id === did); if (!d) return; d.exercises = d.exercises.filter(x => x.id !== eid); ssNormalize(d.exercises); savePlan(); renderPlan(); }
 function resetPlan() { if (!confirm("Clear your whole plan? Your logged workouts won't be affected.")) return; plan = { splitName: "", days: [], schedule: [null, null, null, null, null, null, null] }; savePlan(); renderPlan(); }
 function renameDay(did, value) { const d = plan.days.find(x => x.id === did); if (!d) return; d.name = value.trim() || d.name; savePlan(); }
 
@@ -1773,6 +1840,8 @@ function onCardAction(e) {
   else if (a === "del-day") delDay(did);
   else if (a === "open-picker") openPicker(did);
   else if (a === "del-plan-ex") delPlanEx(did, btn.dataset.eid);
+  else if (a === "ss-link") ssLink(did, +btn.dataset.i);
+  else if (a === "ss-unlink") ssUnlink(did, +btn.dataset.i);
   else if (a === "pe-edit") { editPlanId = btn.dataset.eid; const _d = plan.days.find(x => x.id === did); const _pe = _d && _d.exercises.find(x => x.id === btn.dataset.eid); peEditFail = !!(_pe && _pe.toFailure); renderPlan(); }
   else if (a === "pe-editfail") { peEditFail = !peEditFail; renderPlan(); }
   else if (a === "pe-editsave") savePlanEx(did, btn.dataset.eid);
@@ -1910,7 +1979,7 @@ function dragFinish() {
   const row = drag.row, list = drag.list;
   row.classList.remove("dragging");
   const d = plan.days.find(x => x.id === list.dataset.did);
-  if (d) { const order = [].slice.call(list.querySelectorAll(".plan-ex")).map(el => el.dataset.eid); d.exercises.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); savePlan(); }
+  if (d) { const order = [].slice.call(list.querySelectorAll(".plan-ex")).map(el => el.dataset.eid); d.exercises.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); ssNormalize(d.exercises); savePlan(); }
   drag = null;
   renderPlan();
 }
@@ -2075,8 +2144,10 @@ function logWorkoutFromPlan(did) {
     const id = uid();
     if (pe.kind === "cardio") { w.entries.push({ id: id, kind: "cardio", name: pe.name, minutes: pe.minutes || null, distance: pe.distance || null, distUnit: pe.distUnit || "mi", calories: null, hr: null, ts: Date.now() + i }); }
     else { const prev = lastEntryElsewhere(pe.name, w.id); w.entries.push({ id: id, name: pe.name, base: pe.base, mods: pe.mods, weight: prev ? prev.weight : null, reps: pe.reps, repMax: pe.repMax || null, toFailure: !!pe.toFailure, sets: pe.sets, unit: prev ? prev.unit : exUnit, ts: Date.now() + i }); }
+    if (pe.ss && pe.kind !== "cardio") w.entries[w.entries.length - 1].ss = pe.ss;
     ids.push(id);
   });
+  ssNormalize(w.entries);
   save();
   flowWid = w.id; flowIds = ids; flowIdx = 0;
   if (flowIds.length) { loadFlowStep(); flowOpen = true; }
@@ -2116,7 +2187,17 @@ function renderFlow() {
       weightRow + repsRow +
       '<div class="pick-subrow" style="margin-top:6px;"><span class="pick-sub">Unit</span>' + units + '</div>';
   }
-  const inner = head + nameBlock + body + '<button class="btn-primary" data-action="flow-next">' + nextLabel + '</button>';
+  let ssBanner = "";
+  const fw = findWorkout(flowWid);
+  if (fw) {
+    const k = fw.entries.indexOf(e), g = ssGroups(fw.entries)[k];
+    if (g) {
+      const nextE = g.pos < g.size - 1 ? fw.entries[k + 1] : fw.entries[g.start];
+      const tip = g.pos < g.size - 1 ? 'Do a set, then go straight to <b>' + esc(exBase(nextE)) + '</b>.' : 'Then rest and start the next round with <b>' + esc(exBase(nextE)) + '</b>.';
+      ssBanner = '<div class="flow-ss"><span class="flow-ss-k">' + SVG.link + ' ' + ssKind(g.size) + ' ' + g.letter + ' \u00b7 ' + (g.pos + 1) + ' of ' + g.size + '</span><span class="flow-ss-tip">' + tip + '</span></div>';
+    }
+  }
+  const inner = head + ssBanner + nameBlock + body + '<button class="btn-primary" data-action="flow-next">' + nextLabel + '</button>';
   box.innerHTML = '<div class="pick-panel">' + inner + '</div>';
 }
 function flowApply() {
