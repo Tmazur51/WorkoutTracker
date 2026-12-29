@@ -641,7 +641,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v6.0</div>
+      <div id="version">v6.1</div>
     </footer>
   </div>
 
@@ -683,7 +683,19 @@ const CATALOG = {
     { m: "Triceps Pushdown", eq: ["Cable"], va: [] },
     { m: "Overhead Triceps Extension", eq: ["Dumbbell", "Cable"], va: [] },
     { m: "Dips", eq: ["Bodyweight", "Weighted", "Machine"], va: [] },
-    { m: "Push-up", eq: ["Bodyweight"], va: [] }
+    { m: "Push-up", eq: ["Bodyweight"], va: ["Incline", "Decline", "Wide"] },
+    { m: "Chest Press", eq: ["Machine", "Cable"], va: ["Flat", "Incline"] },
+    { m: "Pec Deck", eq: ["Machine"], va: [] },
+    { m: "Cable Crossover", eq: ["Cable"], va: ["High-to-low", "Low-to-high"] },
+    { m: "Floor Press", eq: ["Barbell", "Dumbbell"], va: [] },
+    { m: "Close-Grip Bench Press", eq: ["Barbell", "Smith machine"], va: [] },
+    { m: "Arnold Press", eq: ["Dumbbell"], va: ["Seated", "Standing"] },
+    { m: "Push Press", eq: ["Barbell", "Dumbbell"], va: [] },
+    { m: "Upright Row", eq: ["Barbell", "Dumbbell", "Cable"], va: [] },
+    { m: "Skull Crusher", eq: ["EZ bar", "Barbell", "Dumbbell"], va: [] },
+    { m: "Triceps Kickback", eq: ["Dumbbell", "Cable"], va: [] },
+    { m: "Diamond Push-up", eq: ["Bodyweight"], va: [] },
+    { m: "Pike Push-up", eq: ["Bodyweight"], va: ["Feet elevated"] }
   ],
   Pull: [
     { m: "Row", eq: ["Barbell", "Dumbbell", "Cable", "Machine"], va: ["Bent-over", "Seated", "Chest-supported", "Single-arm"] },
@@ -691,10 +703,23 @@ const CATALOG = {
     { m: "Pull-up", eq: ["Bodyweight", "Weighted", "Assisted"], va: [] },
     { m: "Chin-up", eq: ["Bodyweight", "Weighted", "Assisted"], va: [] },
     { m: "Deadlift", eq: ["Barbell", "Dumbbell", "Trap bar"], va: ["Conventional", "Romanian", "Sumo", "Stiff-leg"] },
-    { m: "Biceps Curl", eq: ["Barbell", "Dumbbell", "Cable", "Machine"], va: ["Standard", "Hammer", "Preacher"] },
+    { m: "Biceps Curl", eq: ["Barbell", "Dumbbell", "EZ bar", "Cable", "Machine"], va: ["Standard", "Hammer", "Preacher"] },
     { m: "Face Pull", eq: ["Cable"], va: [] },
     { m: "Rear Delt Fly", eq: ["Dumbbell", "Cable", "Machine"], va: [] },
-    { m: "Shrug", eq: ["Barbell", "Dumbbell", "Machine"], va: [] }
+    { m: "Shrug", eq: ["Barbell", "Dumbbell", "Machine"], va: [] },
+    { m: "T-Bar Row", eq: ["Barbell", "Machine"], va: ["Chest-supported"] },
+    { m: "Inverted Row", eq: ["Bodyweight"], va: ["Feet elevated"] },
+    { m: "Straight-Arm Pulldown", eq: ["Cable"], va: [] },
+    { m: "Pullover", eq: ["Dumbbell", "Cable"], va: [] },
+    { m: "Rack Pull", eq: ["Barbell"], va: [] },
+    { m: "Back Extension", eq: ["Bodyweight", "Weighted"], va: ["45-degree", "Horizontal"] },
+    { m: "Concentration Curl", eq: ["Dumbbell"], va: [] },
+    { m: "Incline Curl", eq: ["Dumbbell"], va: [] },
+    { m: "Reverse Curl", eq: ["EZ bar", "Barbell", "Cable"], va: [] },
+    { m: "Wrist Curl", eq: ["Dumbbell", "Barbell"], va: ["Reverse"] },
+    { m: "Band Pull-Apart", eq: ["Band"], va: [] },
+    { m: "External Rotation", eq: ["Cable", "Band", "Dumbbell"], va: ["Standing", "Side-lying"] },
+    { m: "Y-T-W Raise", eq: ["Dumbbell", "Bodyweight"], va: ["Prone", "Incline bench"] }
   ],
   Legs: [
     { m: "Squat", eq: ["Barbell", "Dumbbell", "Smith machine", "Machine"], va: ["Back", "Front", "Goblet"] },
@@ -708,14 +733,62 @@ const CATALOG = {
     { m: "Leg Extension", eq: ["Machine"], va: ["Single-leg"] },
     { m: "Hip Thrust", eq: ["Barbell", "Machine"], va: ["Single-leg"] },
     { m: "Single-Leg Glute Bridge", eq: ["Bodyweight", "Weighted"], va: [] },
-    { m: "Calf Raise", eq: ["Machine", "Dumbbell", "Smith machine"], va: ["Standing", "Seated", "Single-leg"] }
+    { m: "Calf Raise", eq: ["Machine", "Dumbbell", "Smith machine"], va: ["Standing", "Seated", "Single-leg"] },
+    { m: "Hack Squat", eq: ["Machine"], va: [] },
+    { m: "Belt Squat", eq: ["Machine"], va: [] },
+    { m: "Split Squat", eq: ["Dumbbell", "Barbell", "Bodyweight"], va: [] },
+    { m: "Lateral Lunge", eq: ["Dumbbell", "Kettlebell", "Bodyweight"], va: [] },
+    { m: "Curtsy Lunge", eq: ["Dumbbell", "Bodyweight"], va: [] },
+    { m: "Good Morning", eq: ["Barbell"], va: [] },
+    { m: "Nordic Curl", eq: ["Bodyweight"], va: ["Assisted"] },
+    { m: "Reverse Nordic", eq: ["Bodyweight"], va: [] },
+    { m: "Glute-Ham Raise", eq: ["Machine"], va: [] },
+    { m: "Kettlebell Swing", eq: ["Kettlebell"], va: ["Two-hand", "Single-arm"] },
+    { m: "Hip Abduction", eq: ["Machine", "Band", "Cable"], va: [] },
+    { m: "Hip Adduction", eq: ["Machine", "Cable"], va: [] },
+    { m: "Copenhagen Plank", eq: ["Bodyweight"], va: ["Short lever", "Long lever"] },
+    { m: "Wall Sit", eq: ["Bodyweight", "Weighted"], va: [] },
+    { m: "Sled Push", eq: ["Sled"], va: [] },
+    { m: "Tibialis Raise", eq: ["Bodyweight", "Machine", "Band"], va: [] }
+  ],
+  Plyos: [
+    { m: "Box Jump", eq: ["Bodyweight"], va: ["Standard", "Single-leg", "Seated"] },
+    { m: "Broad Jump", eq: ["Bodyweight"], va: ["Standard", "Single-leg"] },
+    { m: "Skater Jump", eq: ["Bodyweight"], va: [] },
+    { m: "Lateral Bound", eq: ["Bodyweight"], va: ["Stick the landing", "Continuous"] },
+    { m: "Tuck Jump", eq: ["Bodyweight"], va: [] },
+    { m: "Jump Squat", eq: ["Bodyweight", "Weighted"], va: [] },
+    { m: "Split Squat Jump", eq: ["Bodyweight"], va: [] },
+    { m: "Depth Jump", eq: ["Bodyweight"], va: ["Drop + jump", "Drop + stick"] },
+    { m: "Pogo Hops", eq: ["Bodyweight"], va: ["Two-leg", "Single-leg"] },
+    { m: "Single-Leg Hop", eq: ["Bodyweight"], va: ["Forward", "Lateral"] },
+    { m: "Hurdle Hops", eq: ["Bodyweight"], va: ["Forward", "Lateral"] },
+    { m: "Bounding", eq: ["Bodyweight"], va: [] },
+    { m: "Skip Drill", eq: ["Bodyweight"], va: ["A-skip", "B-skip", "Power skip"] },
+    { m: "Star Jump", eq: ["Bodyweight"], va: [] },
+    { m: "Plyo Push-up", eq: ["Bodyweight"], va: ["Clap"] },
+    { m: "Med Ball Slam", eq: ["Med ball"], va: [] },
+    { m: "Med Ball Chest Pass", eq: ["Med ball"], va: [] },
+    { m: "Rotational Med Ball Throw", eq: ["Med ball"], va: [] },
+    { m: "Overhead Med Ball Throw", eq: ["Med ball"], va: ["Backward", "Forward"] }
   ],
   Core: [
     { m: "Plank", eq: ["Bodyweight", "Weighted"], va: [] },
     { m: "Crunch", eq: ["Bodyweight", "Cable", "Machine"], va: [] },
     { m: "Leg Raise", eq: ["Bodyweight"], va: ["Hanging", "Lying"] },
     { m: "Russian Twist", eq: ["Bodyweight", "Weighted"], va: [] },
-    { m: "Cable Woodchop", eq: ["Cable"], va: [] }
+    { m: "Cable Woodchop", eq: ["Cable"], va: [] },
+    { m: "Side Plank", eq: ["Bodyweight", "Weighted"], va: [] },
+    { m: "Dead Bug", eq: ["Bodyweight", "Weighted"], va: [] },
+    { m: "Bird Dog", eq: ["Bodyweight"], va: [] },
+    { m: "Ab Wheel Rollout", eq: ["Ab wheel", "Barbell"], va: ["Kneeling", "Standing"] },
+    { m: "Pallof Press", eq: ["Cable", "Band"], va: ["Standing", "Half-kneeling"] },
+    { m: "Knee Raise", eq: ["Bodyweight"], va: ["Hanging", "Captain's chair"] },
+    { m: "Hollow Hold", eq: ["Bodyweight"], va: ["Hold", "Rocks"] },
+    { m: "Sit-up", eq: ["Bodyweight", "Weighted"], va: ["Decline"] },
+    { m: "Toes to Bar", eq: ["Bodyweight"], va: [] },
+    { m: "Mountain Climber", eq: ["Bodyweight"], va: [] },
+    { m: "Farmer's Carry", eq: ["Dumbbell", "Kettlebell", "Trap bar"], va: ["Suitcase (one side)"] }
   ],
   Cardio: CARDIO_ACTS.map(function (m) { return { m: m, cardio: true }; })
 };
@@ -805,7 +878,7 @@ function dayCategory(name) {
 }
 function pickerMovementsFor(cat) {
   const out = [];
-  const cats = cat === "All" ? ["Push", "Pull", "Legs", "Core", "Cardio"] : [cat];
+  const cats = cat === "All" ? ["Push", "Pull", "Legs", "Plyos", "Core", "Cardio"] : [cat];
   cats.forEach(c => (CATALOG[c] || []).forEach((it, idx) => out.push({ m: it.m, cat: c, idx })));
   return out;
 }
@@ -1025,10 +1098,27 @@ function cardioStatsText(e) {
 }
 
 /* ---- what each exercise works (rules: most specific first) ---- */
-const MUSCLE_ORDER = ["chest", "front_delts", "side_delts", "rear_delts", "traps", "upper_back", "lats", "lower_back", "biceps", "triceps", "forearms", "abs", "obliques", "glutes", "quads", "hamstrings", "adductors", "calves"];
-const MUSCLE_LABEL = { chest: "Chest", front_delts: "Front delts", side_delts: "Side delts", rear_delts: "Rear delts", traps: "Traps", upper_back: "Upper back", lats: "Lats", lower_back: "Lower back", biceps: "Biceps", triceps: "Triceps", forearms: "Forearms", abs: "Abs", obliques: "Obliques", glutes: "Glutes", quads: "Quads", hamstrings: "Hamstrings", adductors: "Inner thighs", calves: "Calves" };
+const MUSCLE_ORDER = ["chest", "front_delts", "side_delts", "rear_delts", "traps", "upper_back", "lats", "lower_back", "biceps", "triceps", "forearms", "abs", "obliques", "glutes", "quads", "hamstrings", "adductors", "calves", "shins"];
+const MUSCLE_LABEL = { chest: "Chest", front_delts: "Front delts", side_delts: "Side delts", rear_delts: "Rear delts", traps: "Traps", upper_back: "Upper back", lats: "Lats", lower_back: "Lower back", biceps: "Biceps", triceps: "Triceps", forearms: "Forearms", abs: "Abs", obliques: "Obliques", glutes: "Glutes", quads: "Quads", hamstrings: "Hamstrings", adductors: "Inner thighs", calves: "Calves", shins: "Shins" };
 const MUSCLE_RULES = [
+  // plyometrics first (so "jump squat" isn't a squat and "plyo push-up" isn't a leg drill)
+  [[/plyo push|clap push|explosive push/], ["chest", "triceps", "front_delts"], ["abs"]],
+  [[/med(icine)? ?ball|wall ball/, /slam/], ["lats", "abs"], ["front_delts", "triceps", "glutes"]],
+  [[/med(icine)? ?ball/, /chest/], ["chest", "triceps"], ["front_delts"]],
+  [[/med(icine)? ?ball/, /rotational|scoop|side toss|twist/], ["obliques", "abs"], ["glutes", "front_delts"]],
+  [[/med(icine)? ?ball/, /overhead|backward|toss|throw/], ["glutes", "hamstrings", "front_delts"], ["lower_back", "triceps"]],
+  [[/skater|lateral bound|lateral jump|heiden/], ["glutes", "quads"], ["adductors", "calves", "hamstrings"]],
+  [[/broad jump|long jump/], ["glutes", "quads", "hamstrings"], ["calves"]],
+  [[/bound/], ["glutes", "hamstrings", "calves"], ["quads"]],
+  [[/pogo|ankle hop|jump rope/], ["calves"], ["quads"]],
+  [[/\bskips?\b|a-skip|b-skip/], ["calves", "quads"], ["hamstrings", "glutes"]],
+  [[/split jump|jumping lunge|lunge jump|split squat jump/], ["quads", "glutes"], ["hamstrings", "calves", "adductors"]],
+  [[/tuck jump/], ["quads", "glutes", "calves"], ["abs"]],
+  [[/box jump|depth jump|drop jump|hurdle hop|squat jump|jump squat|vertical jump|single[- ]?leg hop|\bhops?\b/], ["quads", "glutes", "calves"], ["hamstrings"]],
+  [[/jump|plyo/], ["quads", "glutes", "calves"], ["hamstrings"]],
   // legs & hinge
+  [[/rack pull|block pull/], ["upper_back", "traps", "glutes", "lower_back"], ["hamstrings", "forearms", "lats"]],
+  [[/reverse nordic/], ["quads"], []],
   [[/romanian|\brdl\b|stiff[- ]?leg/], ["hamstrings", "glutes"], ["lower_back", "forearms"]],
   [[/deadlift/, /sumo/], ["glutes", "quads", "adductors", "hamstrings"], ["lower_back", "traps", "forearms"]],
   [[/deadlift/], ["hamstrings", "glutes", "lower_back"], ["quads", "traps", "upper_back", "forearms"]],
@@ -1049,8 +1139,8 @@ const MUSCLE_RULES = [
   [[/leg press|hack squat|belt squat|wall sit/], ["quads", "glutes"], ["hamstrings"]],
   [[/lunge|split squat|bulgarian|step[- ]?up|box step/], ["quads", "glutes"], ["hamstrings", "adductors", "calves"]],
   [[/squat/], ["quads", "glutes"], ["hamstrings", "adductors", "lower_back", "abs"]],
-  [[/calf|calves|tibialis/], ["calves"], []],
-  [[/box jump|broad jump|jump squat|bound|plyo/], ["quads", "glutes", "calves"], ["hamstrings"]],
+  [[/tibialis|tib raise|toe raise|shin/], ["shins"], []],
+  [[/calf|calves/], ["calves"], []],
   [[/swing/], ["glutes", "hamstrings"], ["lower_back", "abs"]],
   [[/sled/], ["quads", "glutes"], ["calves", "hamstrings"]],
   [[/thruster/], ["quads", "glutes", "front_delts"], ["triceps", "abs"]],
@@ -1067,7 +1157,7 @@ const MUSCLE_RULES = [
   [[/hammer|reverse curl/], ["biceps", "forearms"], []],
   [[/curl/], ["biceps"], ["forearms"]],
   // shoulders
-  [[/external rotation|internal rotation|rotator|cuff|pull[- ]?apart|\bytw\b|w raise/], ["rear_delts", "upper_back"], []],
+  [[/external rotation|internal rotation|rotator|cuff|pull[- ]?apart|\bytw\b|y[- ]t[- ]w|w raise/], ["rear_delts", "upper_back"], []],
   [[/face pull/], ["rear_delts", "upper_back"], ["traps"]],
   [[/rear delt|reverse fly|reverse pec/], ["rear_delts"], ["upper_back"]],
   [[/lateral raise|side raise|lat raise|side lateral/], ["side_delts"], ["traps"]],
@@ -1075,9 +1165,11 @@ const MUSCLE_RULES = [
   [[/upright row/], ["side_delts", "traps"], ["biceps"]],
   [[/shrug/], ["traps"], ["forearms"]],
   [[/pike|handstand/], ["front_delts", "triceps"], ["side_delts", "traps"]],
+  [[/push press/], ["front_delts", "triceps", "side_delts"], ["quads", "glutes", "traps"]],
   [[/landmine/, /press/], ["front_delts", "chest", "triceps"], ["side_delts", "abs", "obliques"]],
   [[/overhead press|shoulder press|military|arnold|\bohp\b|push press|z press|seated press/], ["front_delts", "side_delts", "triceps"], ["traps"]],
   // rows (before chest, so "incline bench row" is a row; \b so "narrow" isn't a row)
+  [[/\brows?\b/, /chest[- ]?supported|seal|machine/], ["upper_back", "lats"], ["biceps", "rear_delts", "forearms"]],
   [[/\brows?\b/, /bent|pendlay|t[- ]?bar|barbell/], ["upper_back", "lats"], ["biceps", "rear_delts", "lower_back", "forearms"]],
   [[/\brows?\b/], ["upper_back", "lats"], ["biceps", "rear_delts", "forearms"]],
   // chest
@@ -1143,7 +1235,8 @@ function bodySVG(primary, secondary) {
     ["M87,106 L77,103 C76,124 78,148 82,168 L89,173 C86,150 85,126 87,106 Z", "obliques"],
     ["M77,186 C70,208 69,234 73,260 L91,263 C95,240 97,216 96,195 Z", "quads"],
     ["M97,192 L99,198 L99,236 C96,224 95,208 97,192 Z", "adductors"],
-    ["M83,280 C79,296 80,314 85,334 L93,334 C96,314 96,296 94,280 Z", "calves"]
+    ["M83,280 C79,296 80,314 85,334 L93,334 C96,314 96,296 94,280 Z", "calves"],
+    ["M75,282 C72,298 73,316 77,334 L82,334 C79,316 78,298 81,282 Z", "shins"]
   ];
   const back = [
     ["M71,63 C60,63 52,70 51,83 C51,90 53,95 56,98 L66,93 C66,82 70,72 79,66 Z", ["rear_delts", "side_delts"]],
@@ -1895,7 +1988,7 @@ function renderPicker() {
   box.style.display = "flex";
   let inner = "";
   if (!pickerMovement) {
-    const cats = ["My exercises", "Push", "Pull", "Legs", "Core", "Cardio", "All"];
+    const cats = ["My exercises", "Push", "Pull", "Legs", "Plyos", "Core", "Cardio", "All"];
     const catChips = cats.map(c => '<button class="chip-btn' + (pickerCat === c ? " on" : "") + '" data-action="picker-cat" data-cat="' + esc(c) + '">' + c + '</button>').join("");
     let list;
     if (pickerCat === "My exercises") {
