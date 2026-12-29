@@ -129,6 +129,24 @@
   .entry-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
   .ex-title { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
   .ex-mods { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ex-musc { font-size: 12.5px; line-height: 1.35; margin-top: 1px; }
+  .mus-p-txt { color: #FF8A7F; font-weight: 600; }
+  .mus-s-txt { color: var(--muted); font-weight: 500; }
+  .plan-ex { flex-wrap: wrap; }
+  .plan-ex-musc { flex-basis: 100%; padding-left: 30px; margin-top: -2px; }
+  .pick-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .pick-main .ex-musc { font-size: 12px; }
+  :root { --mus-body: #33353C; --mus-0: #3B3E47; --mus-p: #FF6B5E; --mus-s: #9C5650; }
+  .musc-block { --mus-gap: var(--bg); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 14px 12px 12px; margin-top: 6px; }
+  .body-svg { width: 100%; max-width: 330px; height: auto; display: block; margin: 0 auto; }
+  .body-lbl { fill: var(--muted); font-size: 13px; font-weight: 600; text-anchor: middle; font-family: var(--font-ui); }
+  .musc-legend { display: flex; justify-content: center; gap: 18px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .musc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .ml { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .ml.p { background: var(--mus-p); } .ml.s { background: var(--mus-s); }
+  .musc-list { margin-top: 12px; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: var(--text); line-height: 1.4; }
+  .musc-k { display: inline-block; width: 44px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .musc-unk { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
   .ex-mod { font-size: 11px; font-weight: 600; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); padding: 2px 8px; border-radius: 999px; white-space: nowrap; text-transform: lowercase; }
   .entry-name { font-size: 15.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .entry-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
@@ -607,7 +625,7 @@
         <button class="btn-ghost" id="import-btn">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>
-      <div id="version">v5.7</div>
+      <div id="version">v5.8</div>
     </footer>
   </div>
 
@@ -987,12 +1005,153 @@ function cardioStatsText(e) {
   if (!parts.length) parts.push('<span style="color:var(--dim)">not recorded yet</span>');
   return parts.join(" \u00b7 ");
 }
+
+/* ---- what each exercise works (rules: most specific first) ---- */
+const MUSCLE_ORDER = ["chest", "front_delts", "side_delts", "rear_delts", "traps", "upper_back", "lats", "lower_back", "biceps", "triceps", "forearms", "abs", "obliques", "glutes", "quads", "hamstrings", "adductors", "calves"];
+const MUSCLE_LABEL = { chest: "Chest", front_delts: "Front delts", side_delts: "Side delts", rear_delts: "Rear delts", traps: "Traps", upper_back: "Upper back", lats: "Lats", lower_back: "Lower back", biceps: "Biceps", triceps: "Triceps", forearms: "Forearms", abs: "Abs", obliques: "Obliques", glutes: "Glutes", quads: "Quads", hamstrings: "Hamstrings", adductors: "Inner thighs", calves: "Calves" };
+const MUSCLE_RULES = [
+  // legs & hinge
+  [[/romanian|\brdl\b|stiff[- ]?leg/], ["hamstrings", "glutes"], ["lower_back", "forearms"]],
+  [[/deadlift/, /sumo/], ["glutes", "quads", "adductors", "hamstrings"], ["lower_back", "traps", "forearms"]],
+  [[/deadlift/], ["hamstrings", "glutes", "lower_back"], ["quads", "traps", "upper_back", "forearms"]],
+  [[/good ?morning/], ["hamstrings", "lower_back"], ["glutes"]],
+  [[/glute[- ]?ham|\bghr\b|nordic/], ["hamstrings"], ["glutes", "calves"]],
+  [[/back extension|hyperextension|superman|reverse hyper/], ["lower_back"], ["glutes", "hamstrings"]],
+  [[/bird ?dog/], ["lower_back", "glutes"], ["abs"]],
+  [[/hip thrust|glute bridge|\bbridge\b/], ["glutes"], ["hamstrings"]],
+  [[/glute|donkey|fire hydrant/, /kickback|kick/], ["glutes"], ["hamstrings"]],
+  [[/abduct|clamshell|band walk|monster walk|lateral walk/], ["glutes"], []],
+  [[/copenhagen/], ["adductors"], ["obliques"]],
+  [[/adduct/], ["adductors"], []],
+  [[/leg curl|hamstring curl/], ["hamstrings"], ["calves"]],
+  [[/leg extension|sissy/], ["quads"], []],
+  [[/pistol/], ["quads", "glutes"], ["hamstrings", "calves", "abs"]],
+  [[/front/, /squat/], ["quads", "glutes"], ["abs", "upper_back"]],
+  [[/goblet/], ["quads", "glutes"], ["adductors", "abs"]],
+  [[/leg press|hack squat|belt squat|wall sit/], ["quads", "glutes"], ["hamstrings"]],
+  [[/lunge|split squat|bulgarian|step[- ]?up|box step/], ["quads", "glutes"], ["hamstrings", "adductors", "calves"]],
+  [[/squat/], ["quads", "glutes"], ["hamstrings", "adductors", "lower_back", "abs"]],
+  [[/calf|calves|tibialis/], ["calves"], []],
+  [[/box jump|broad jump|jump squat|bound|plyo/], ["quads", "glutes", "calves"], ["hamstrings"]],
+  [[/swing/], ["glutes", "hamstrings"], ["lower_back", "abs"]],
+  [[/sled/], ["quads", "glutes"], ["calves", "hamstrings"]],
+  [[/thruster/], ["quads", "glutes", "front_delts"], ["triceps", "abs"]],
+  [[/clean|snatch/], ["glutes", "hamstrings", "quads", "traps"], ["lower_back", "side_delts", "forearms"]],
+  // core (before "press" so Pallof press isn't a shoulder press)
+  [[/pallof|woodchop|russian twist|oblique|side bend|side plank/], ["obliques"], ["abs"]],
+  [[/plank|crunch|sit[- ]?up|leg raise|knee raise|toes to bar|hollow|dead ?bug|ab wheel|rollout|v[- ]?up|flutter|mountain climber/], ["abs"], ["obliques"]],
+  [[/farmer|suitcase|carry/], ["forearms", "traps"], ["abs", "obliques"]],
+  // arms (before press/bench so JM press, close-grip bench, bench dips are triceps)
+  [[/skull|jm press|tricep|pushdown|push[- ]?down|kickback|french press|overhead extension/], ["triceps"], []],
+  [[/close[- ]?grip|narrow/, /bench|press|push/], ["triceps", "chest"], ["front_delts"]],
+  [[/bench dip/], ["triceps"], ["chest", "front_delts"]],
+  [[/wrist|forearm|gripper|grip strength|plate pinch/], ["forearms"], []],
+  [[/hammer|reverse curl/], ["biceps", "forearms"], []],
+  [[/curl/], ["biceps"], ["forearms"]],
+  // shoulders
+  [[/external rotation|internal rotation|rotator|cuff|pull[- ]?apart|\bytw\b|w raise/], ["rear_delts", "upper_back"], []],
+  [[/face pull/], ["rear_delts", "upper_back"], ["traps"]],
+  [[/rear delt|reverse fly|reverse pec/], ["rear_delts"], ["upper_back"]],
+  [[/lateral raise|side raise|lat raise|side lateral/], ["side_delts"], ["traps"]],
+  [[/front raise/], ["front_delts"], ["side_delts"]],
+  [[/upright row/], ["side_delts", "traps"], ["biceps"]],
+  [[/shrug/], ["traps"], ["forearms"]],
+  [[/pike|handstand/], ["front_delts", "triceps"], ["side_delts", "traps"]],
+  [[/overhead press|shoulder press|military|arnold|\bohp\b|push press|landmine press|z press|seated press/], ["front_delts", "side_delts", "triceps"], ["traps"]],
+  // rows (before chest, so "incline bench row" is a row; \b so "narrow" isn't a row)
+  [[/\brows?\b/, /bent|pendlay|t[- ]?bar|barbell/], ["upper_back", "lats"], ["biceps", "rear_delts", "lower_back", "forearms"]],
+  [[/\brows?\b/], ["upper_back", "lats"], ["biceps", "rear_delts", "forearms"]],
+  // chest
+  [[/dip/], ["chest", "triceps"], ["front_delts"]],
+  [[/incline/, /fly|flye/], ["chest", "front_delts"], []],
+  [[/incline/, /press|bench/], ["chest", "front_delts"], ["triceps"]],
+  [[/decline/, /press|bench/], ["chest", "triceps"], ["front_delts"]],
+  [[/fly|flye|pec deck|crossover/], ["chest"], ["front_delts"]],
+  [[/diamond/, /push/], ["triceps", "chest"], ["front_delts"]],
+  [[/push[- ]?up|pushup/], ["chest", "triceps", "front_delts"], ["abs"]],
+  [[/bench|chest press|floor press/], ["chest", "triceps", "front_delts"], []],
+  [[/burpee/], ["chest", "quads"], ["front_delts", "triceps", "abs"]],
+  // back
+  [[/straight[- ]?arm/], ["lats"], ["triceps", "rear_delts"]],
+  [[/pullover/], ["lats", "chest"], ["triceps"]],
+  [[/pull[- ]?up|chin[- ]?up|pulldown|pull[- ]?down/], ["lats", "biceps"], ["upper_back", "rear_delts", "forearms"]],
+];
+function exMuscles(e) {
+  if (!e) return null;
+  if (typeof e === "string") e = { name: e };
+  if (e.kind === "cardio") return null;
+  const s = (String(e.name || "") + " " + String(e.base || "") + " " + exMods(e).join(" ")).toLowerCase();
+  for (const r of MUSCLE_RULES) if (r[0].every(re => re.test(s))) return { p: r[1].slice(), s: r[2].slice() };
+  return null;
+}
+function sortMuscles(arr) { return arr.slice().sort((a, b) => MUSCLE_ORDER.indexOf(a) - MUSCLE_ORDER.indexOf(b)); }
+function workoutMuscles(d) {
+  const P = new Set(), S = new Set(), unknown = [];
+  (d.exercises || []).forEach(pe => { if (pe.kind === "cardio") return; const m = exMuscles(pe); if (!m) { unknown.push(pe.name); return; } m.p.forEach(x => P.add(x)); m.s.forEach(x => S.add(x)); });
+  P.forEach(x => S.delete(x));
+  return { p: sortMuscles(Array.from(P)), s: sortMuscles(Array.from(S)), unknown: unknown };
+}
+function muscLineHTML(m) {
+  if (!m) return "";
+  return '<div class="ex-musc"><span class="mus-p-txt">' + m.p.map(k => MUSCLE_LABEL[k]).join(" \u00b7 ") + '</span>' + (m.s.length ? '<span class="mus-s-txt"> \u00b7 ' + m.s.map(k => MUSCLE_LABEL[k]).join(" \u00b7 ") + '</span>' : '') + '</div>';
+}
+function workoutMusclesHTML(d) {
+  if ((d.cat || "strength") !== "strength") return "";
+  const ex = (d.exercises || []).filter(pe => pe.kind !== "cardio"); if (!ex.length) return "";
+  const m = workoutMuscles(d);
+  const unk = m.unknown.length ? '<div class="musc-unk">Not sure what ' + m.unknown.map(n => '<b>' + esc(n) + '</b>').join(", ") + (m.unknown.length === 1 ? ' works, so it isn\u2019t' : ' work, so they aren\u2019t') + ' shown.</div>' : '';
+  if (!m.p.length) return '<div class="pd-field"><div class="pick-lbl">Muscles worked</div>' + unk + '</div>';
+  return '<div class="pd-field"><div class="pick-lbl">Muscles worked</div><div class="musc-block">' + bodySVG(m.p, m.s) +
+    '<div class="musc-legend"><span><i class="ml p"></i>Main</span><span><i class="ml s"></i>Also works</span></div>' +
+    '<div class="musc-list"><div><span class="musc-k">Main</span>' + m.p.map(k => MUSCLE_LABEL[k]).join(" \u00b7 ") + '</div>' + (m.s.length ? '<div><span class="musc-k">Also</span>' + m.s.map(k => MUSCLE_LABEL[k]).join(" \u00b7 ") + '</div>' : '') + '</div>' + unk + '</div></div>';
+}
+
+// Front + back body diagram. Left half is drawn; the right half is mirrored. Muscles light up by key.
+function bodySVG(primary, secondary) {
+  const P = new Set(primary || []), S = new Set(secondary || []);
+  const fill = keys => { keys = [].concat(keys); if (keys.some(k => P.has(k))) return "var(--mus-p)"; if (keys.some(k => S.has(k))) return "var(--mus-s)"; return "var(--mus-0)"; };
+  const half = (parts) => parts.map(([d, keys]) => '<path d="' + d + '" fill="' + fill(keys) + '"/>').join("");
+  const mirror = inner => '<g>' + inner + '</g><g transform="translate(200,0) scale(-1,1)">' + inner + '</g>';
+  // silhouette (left half), shared by both views
+  const sil = "M100,48 L93,49 L91,56 C84,58 76,60 70,62 C58,63 50,71 49,86 C47,100 46,114 45,130 C42,148 39,166 39,186 C37,193 36,200 38,208 C41,212 47,212 49,206 C50,198 50,192 51,187 C54,168 58,150 61,134 C63,120 66,108 70,100 L72,99 C73,116 74,134 77,150 C78,160 78,170 75,182 C71,206 69,232 72,262 C73,272 72,284 71,298 C71,316 74,334 78,350 C77,357 74,362 74,366 L94,366 C94,360 93,354 93,348 C94,330 96,312 96,296 C96,284 95,276 95,268 C97,246 98,224 99,206 L100,206 Z";
+  const front = [
+    ["M91,56 L72,62 L80,66 L93,61 Z", "traps"],
+    ["M71,63 C60,63 52,70 51,83 C51,90 53,95 56,98 L66,93 C66,82 70,72 79,66 Z", ["front_delts", "side_delts"]],
+    ["M99,66 L82,66 C73,70 69,80 69,90 C71,100 81,104 99,102 Z", "chest"],
+    ["M56,100 C51,108 50,120 52,131 L61,131 C65,120 67,108 66,95 Z", "biceps"],
+    ["M51,135 C45,150 42,166 42,184 L50,185 C53,168 57,151 61,135 Z", "forearms"],
+    ["M99,106 L89,106 C87,126 87,150 90,174 L99,178 Z", "abs"],
+    ["M87,106 L77,103 C76,124 78,148 82,168 L89,173 C86,150 85,126 87,106 Z", "obliques"],
+    ["M77,186 C70,208 69,234 73,260 L91,263 C95,240 97,216 96,195 Z", "quads"],
+    ["M97,192 L99,198 L99,236 C96,224 95,208 97,192 Z", "adductors"],
+    ["M83,280 C79,296 80,314 85,334 L93,334 C96,314 96,296 94,280 Z", "calves"]
+  ];
+  const back = [
+    ["M71,63 C60,63 52,70 51,83 C51,90 53,95 56,98 L66,93 C66,82 70,72 79,66 Z", ["rear_delts", "side_delts"]],
+    ["M90,64 L74,72 C69,82 70,93 75,101 L93,103 L96,92 Z", "upper_back"],
+    ["M76,102 C74,117 77,136 85,151 L96,141 C96,126 94,113 91,103 Z", "lats"],
+    ["M99,136 L89,142 C87,154 88,166 91,176 L99,176 Z", "lower_back"],
+    ["M56,100 C51,108 50,120 52,131 L61,131 C65,120 67,108 66,95 Z", "triceps"],
+    ["M51,135 C45,150 42,166 42,184 L50,185 C53,168 57,151 61,135 Z", "forearms"],
+    ["M99,178 L85,178 C77,184 75,197 79,209 C85,215 94,215 99,211 Z", "glutes"],
+    ["M77,215 C72,233 72,250 76,266 L93,266 C96,250 97,233 97,217 Z", "hamstrings"],
+    ["M76,279 C70,293 71,311 80,329 L93,329 C96,311 96,293 93,279 Z", "calves"]
+  ];
+  const traps = '<path d="M100,50 L91,55 L71,63 L84,70 L92,92 L100,120 L108,92 L116,70 L129,63 L109,55 Z" fill="' + fill("traps") + '"/>';
+  const absLines = '<path d="M90,122 L110,122 M90,138 L110,138 M90,154 L110,154 M100,106 L100,176" stroke="var(--mus-gap)" stroke-width="1.6" fill="none"/>';
+  const head = '<ellipse cx="100" cy="28" rx="16" ry="20" fill="var(--mus-body)"/>';
+  const figure = (parts, extra) => head + mirror('<path d="' + sil + '" fill="var(--mus-body)"/>') + '<g stroke="var(--mus-gap)" stroke-width="1.4" stroke-linejoin="round">' + mirror(half(parts)) + (extra || "") + '</g>';
+  return '<svg class="body-svg" viewBox="0 0 420 392" role="img" aria-label="Muscles worked, front and back">' +
+    '<g>' + figure(front, absLines) + '<text x="100" y="388" class="body-lbl">Front</text></g>' +
+    '<g transform="translate(220,0)">' + figure(back, traps) + '<text x="100" y="388" class="body-lbl">Back</text></g></svg>';
+}
+
 function exBase(e) { return e.base || e.name; }
 function exMods(e) { return Array.isArray(e.mods) ? e.mods : []; }
-function exTitleHTML(e) {
+function exTitleHTML(e, withMusc) {
   const mods = exMods(e);
   const chips = mods.length ? '<div class="ex-mods">' + mods.map(m => '<span class="ex-mod">' + esc(m) + '</span>').join("") + '</div>' : "";
-  return '<div class="ex-title"><span class="entry-name">' + esc(exBase(e)) + '</span>' + chips + '</div>';
+  return '<div class="ex-title"><span class="entry-name">' + esc(exBase(e)) + '</span>' + chips + (withMusc ? muscLineHTML(exMuscles(e)) : '') + '</div>';
 }
 function entryDisplayHTML(w, e) {
   if (e.kind === "cardio") {
@@ -1070,7 +1229,7 @@ function planExHTML(d, pe) {
     const srBlock = peEditFail ? '<div class="pick-failrow"><div class="pick-failsets"><div class="pick-lbl">Sets</div><input type="text" class="num pe-ed-sets" inputmode="numeric" value="' + pe.sets + '"></div><div class="pick-failnote">\u00d7 reps to failure</div></div>' : '<div class="pick-srgrid"><div><div class="pick-lbl">Sets</div><input type="text" class="num pe-ed-sets" inputmode="numeric" value="' + pe.sets + '"></div><div><div class="pick-lbl">Reps</div><input type="text" class="num pe-ed-replow" inputmode="numeric" value="' + pe.reps + '"></div><div><div class="pick-lbl">to <span class="opt">(opt)</span></div><input type="text" class="num pe-ed-rephigh" inputmode="numeric" value="' + (pe.repMax || "") + '" placeholder="\u2014"></div></div>';
     return '<div class="plan-ex-edit"><input type="text" class="pe-ed-name" value="' + esc(pe.name) + '"><div class="pick-subrow"><span class="pick-sub">Sets &amp; reps</span><button type="button" class="failtoggle' + (peEditFail ? " on" : "") + '" data-action="pe-editfail">To failure</button></div>' + srBlock + '<div class="ed-actions"><button class="btn-mini save" data-action="pe-editsave" data-did="' + d.id + '" data-eid="' + pe.id + '">Save</button><button class="btn-mini cancel" data-action="pe-editcancel">Cancel</button></div></div>';
   }
-  return '<div class="plan-ex" data-eid="' + pe.id + '" data-did="' + d.id + '"><span class="drag-handle" data-handle aria-label="Drag to reorder">' + SVG.grip + '</span>' + exTitleHTML(pe) + '<span class="plan-ex-scheme">' + pe.sets + ' \u00d7 ' + repText(pe) + '</span><button class="icon-btn" data-action="pe-edit" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Edit">' + SVG.pencil + '</button><button class="icon-btn danger" data-action="del-plan-ex" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Remove">' + SVG.trash + '</button></div>';
+  return '<div class="plan-ex" data-eid="' + pe.id + '" data-did="' + d.id + '"><span class="drag-handle" data-handle aria-label="Drag to reorder">' + SVG.grip + '</span>' + exTitleHTML(pe) + '<span class="plan-ex-scheme">' + pe.sets + ' \u00d7 ' + repText(pe) + '</span><button class="icon-btn" data-action="pe-edit" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Edit">' + SVG.pencil + '</button><button class="icon-btn danger" data-action="del-plan-ex" data-did="' + d.id + '" data-eid="' + pe.id + '" aria-label="Remove">' + SVG.trash + '</button>' + (function () { const m = exMuscles(pe); return m ? '<div class="plan-ex-musc">' + muscLineHTML(m) + '</div>' : ''; })() + '</div>';
 }
 function workoutShort(d) { return d ? d.name : ""; }
 function planDayHTML(d) {
@@ -1095,6 +1254,7 @@ function planDayHTML(d) {
     '<div class="pd-field"><div class="pick-lbl">Name</div><input type="text" class="plan-day-name lib-name-in" data-action="rename-day" data-did="' + d.id + '" value="' + esc(d.name) + '"></div>' +
     '<div class="pd-field"><div class="pick-lbl">Days <span class="opt">\u00b7 tap to toggle</span></div>' + dayChipsHTML(wdays, "wk-day", 'data-did="' + d.id + '"') + '</div>' +
     '<div class="pd-field"><div class="pick-lbl">Description <span class="opt">(opt)</span></div><input type="text" class="pd-desc" data-did="' + d.id + '" value="' + esc(d.desc || "") + '" placeholder="' + (isFr ? 'e.g. 3 x 4 min on / 4 min off' : 'e.g. Heavy day \u00b7 focus on bench') + '"></div>' +
+    workoutMusclesHTML(d) +
     '<div class="pick-lbl" style="margin-top:4px;">Exercises <span class="opt">(opt)</span></div>' +
     '<div class="plan-ex-list" data-did="' + d.id + '">' + rows + '</div>' + total +
     '<button class="btn-ghost wide" data-action="open-picker" data-did="' + d.id + '" style="margin-top:8px;">+ Add exercise</button>' +
@@ -1670,9 +1830,9 @@ function renderPicker() {
     const catChips = cats.map(c => '<button class="chip-btn' + (pickerCat === c ? " on" : "") + '" data-action="picker-cat" data-cat="' + esc(c) + '">' + c + '</button>').join("");
     let list;
     if (pickerCat === "My exercises") {
-      list = custEx.length ? custEx.map(n => '<div class="pick-row-wrap"><button class="pick-item" style="flex:1" data-action="picker-saved" data-name="' + esc(n) + '"><span>' + esc(n) + '</span>' + SVG.caretR + '</button><button class="icon-btn danger" data-action="picker-delsaved" data-name="' + esc(n) + '" aria-label="Delete">' + SVG.trash + '</button></div>').join("") : '<div class="empty small">No saved exercises yet. Make one with "Custom exercise" below and it\u2019s saved here for every split.</div>';
+      list = custEx.length ? custEx.map(n => '<div class="pick-row-wrap"><button class="pick-item" style="flex:1" data-action="picker-saved" data-name="' + esc(n) + '"><span class="pick-main"><span>' + esc(n) + '</span>' + muscLineHTML(exMuscles(n)) + '</span>' + SVG.caretR + '</button><button class="icon-btn danger" data-action="picker-delsaved" data-name="' + esc(n) + '" aria-label="Delete">' + SVG.trash + '</button></div>').join("") : '<div class="empty small">No saved exercises yet. Make one with "Custom exercise" below and it\u2019s saved here for every split.</div>';
     } else {
-      list = pickerMovementsFor(pickerCat).map(it => '<button class="pick-item" data-action="picker-move" data-cat="' + it.cat + '" data-idx="' + it.idx + '"><span>' + esc(it.m) + '</span>' + SVG.caretR + '</button>').join("");
+      list = pickerMovementsFor(pickerCat).map(it => '<button class="pick-item" data-action="picker-move" data-cat="' + it.cat + '" data-idx="' + it.idx + '"><span class="pick-main"><span>' + esc(it.m) + '</span>' + muscLineHTML(exMuscles(it.m)) + '</span>' + SVG.caretR + '</button>').join("");
     }
     inner = '<div class="pick-head"><span style="width:34px"></span><div class="pick-title">Add to ' + esc(d.name) + '</div><button class="icon-btn" data-action="picker-close" aria-label="Close">' + SVG.close + '</button></div>' +
       '<div class="chips" style="margin-bottom:14px;">' + catChips + '</div>' +
